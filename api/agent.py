@@ -4,6 +4,7 @@ import time
 from pathlib import Path
 
 from google import genai
+from google.genai import errors as genai_errors
 from google.genai import types
 
 from config import settings
@@ -12,6 +13,50 @@ from tools import TOOL_NAMES, TOOLS, call_tool
 SYSTEM_INSTRUCTION = (Path(__file__).resolve().parent / "prompts" / "system.md").read_text(encoding="utf-8")
 
 MAX_TOOL_ROUNDS = 8
+
+MAX_RATE_LIMIT_RETRIES = 3
+BASE_BACKOFF_SECONDS = 1.0
+RATE_LIMIT_REPLY = "ただいま混み合っております。恐れ入りますが、少し待ってからもう一度お送りください。"
+
+
+def _extract_retry_delay_seconds(exc: genai_errors.APIError) -> float | None:
+    details = getattr(exc, "details", None)
+    if not isinstance(details, dict):
+        return None
+
+    for item in details.get("error", {}).get("details", []):
+        if not isinstance(item, dict) or not str(item.get("@type", "")).endswith("RetryInfo"):
+            continue
+        delay = item.get("retryDelay")
+        if isinstance(delay, str) and delay.endswith("s"):
+            try:
+                return float(delay[:-1])
+            except ValueError:
+                return None
+    return None
+
+
+def _compute_backoff_delay(attempt: int, exc: genai_errors.APIError) -> float:
+    server_delay = _extract_retry_delay_seconds(exc)
+    if server_delay is not None:
+        return server_delay
+    return BASE_BACKOFF_SECONDS * (2**attempt)
+
+
+def _generate_content_with_retry(client: genai.Client, sleep_fn=None, **kwargs):
+    # Resolved at call time (not bound as a default parameter value) so that
+    # patching time.sleep in tests actually takes effect.
+    sleep = sleep_fn or time.sleep
+    attempt = 0
+    while True:
+        try:
+            return client.models.generate_content(**kwargs)
+        except genai_errors.ClientError as exc:
+            if exc.code != 429 or attempt >= MAX_RATE_LIMIT_RETRIES:
+                raise
+            sleep(_compute_backoff_delay(attempt, exc))
+            attempt += 1
+
 
 # Safety net: the model is instructed (system.md) to always call tools via
 # function calling and never write the call syntax into its reply text, but
@@ -149,7 +194,8 @@ def run_turn(session_id: str, message: str, image_base64: str | None = None) -> 
 
     try:
         for _ in range(MAX_TOOL_ROUNDS):
-            response = client.models.generate_content(
+            response = _generate_content_with_retry(
+                client,
                 model=settings.gemini_model,
                 contents=session.history,
                 config=types.GenerateContentConfig(
@@ -191,9 +237,22 @@ def run_turn(session_id: str, message: str, image_base64: str | None = None) -> 
         else:
             if not reply_segments:
                 reply_segments.append("申し訳ございません、うまく応答をまとめられませんでした。もう一度お伝えいただけますか?")
-    except Exception:
+    except genai_errors.ClientError as exc:
         # Roll back to before this turn so a retry doesn't send a corrupted
         # history (an unanswered user turn followed by another user turn).
+        del session.history[history_checkpoint:]
+        if exc.code == 429:
+            # Retries inside _generate_content_with_retry were exhausted.
+            # Degrade gracefully instead of surfacing a 500 to the customer.
+            return {
+                "reply": RATE_LIMIT_REPLY,
+                "tool_events": [],
+                "quick_replies": None,
+                "product_cards": None,
+                "model_url": None,
+            }
+        raise
+    except Exception:
         del session.history[history_checkpoint:]
         raise
 

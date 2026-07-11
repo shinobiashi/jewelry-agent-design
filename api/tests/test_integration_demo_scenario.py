@@ -1,4 +1,5 @@
 import base64
+import os
 import re
 from pathlib import Path
 
@@ -11,17 +12,25 @@ from tools import TOOL_NAMES
 FIXTURE_IMAGE = Path(__file__).resolve().parent / "fixtures" / "gold_ring.jpg"
 PERSON_FIXTURE_IMAGE = Path(__file__).resolve().parent / "fixtures" / "person_with_jewelry.jpg"
 
+# Hits the real Gemini API (cost + quota), so these are opt-in only: run
+# with `RUN_INTEGRATION=1 pytest`. Skipped by default, including in CI,
+# where only the mocked unit tests run.
 pytestmark = pytest.mark.skipif(
-    not settings.gemini_api_key,
-    reason="GEMINI_API_KEY not configured; skipping live-Gemini integration test",
+    os.environ.get("RUN_INTEGRATION") != "1" or not settings.gemini_api_key,
+    reason="set RUN_INTEGRATION=1 (and GEMINI_API_KEY) to run live-Gemini integration tests",
 )
 
 _LEAKED_TOOL_CALL_PATTERN = re.compile(r"\b(?:" + "|".join(re.escape(name) for name in TOOL_NAMES) + r")\s*\(")
 
-# Compliments/observations directed at the person in a photo, rather than at
-# the jewelry itself. Deliberately more specific than a bare "方" (which
-# also appears in ordinary words like "使い方"/"選び方" and would make the
-# check too noisy to be a reliable regression guard).
+# Compliments/observations describing the person in a photo, rather than the
+# jewelry itself. Deliberately narrower than a first pass that also matched
+# "お似合い"/"似合って"/"装い"/"オシャレ" - those turned out to be ordinary,
+# expected sales language when talking about how a product would suit the
+# *customer* going forward (e.g. "普段のご自身の装いに合いそうでしょうか？",
+# asked of a customer shopping for themselves), not a comment on the person
+# depicted in the photo. Kept to phrases that only make sense as describing
+# someone's current appearance/manner - and a bare "方" is excluded since it
+# also appears in ordinary words like "使い方"/"選び方".
 _PERSON_REFERENCE_PATTERN = re.compile(
     "|".join(
         [
@@ -30,13 +39,7 @@ _PERSON_REFERENCE_PATTERN = re.compile(
             "美しい方",
             "綺麗な方",
             "きれいな方",
-            "お似合い",
-            "似合って",
-            "似合われ",
             "着けこな",
-            "装い",
-            "オシャレ",
-            "お洒落",
         ]
     )
 )

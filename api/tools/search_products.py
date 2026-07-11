@@ -3,7 +3,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from .catalog import load_products
+from .catalog import load_products, normalize_stone_name
 
 NAME = "search_products"
 DESCRIPTION = "商品カタログ(WooCommerce Store API由来のベクトルインデックス)から条件に合うジュエリーを検索する。提案の前に必ず呼ぶ。"
@@ -66,6 +66,14 @@ def _normalize_metal_color(value: str) -> str:
     return _METAL_COLOR_ALIASES.get(value.strip().lower(), value.strip())
 
 
+def _expand_term_variants(term: str) -> list[str]:
+    variants = [term]
+    alias = normalize_stone_name(term)
+    if alias != term.strip() and alias not in variants:
+        variants.append(alias)
+    return variants
+
+
 def _matches_query(product: dict, terms: list[str]) -> int:
     haystack = " ".join(
         [
@@ -78,7 +86,13 @@ def _matches_query(product: dict, terms: list[str]) -> int:
             product.get("metal_color", ""),
         ]
     )
-    return sum(1 for term in terms if term and term in haystack)
+    score = 0
+    for term in terms:
+        if not term:
+            continue
+        if any(variant in haystack for variant in _expand_term_variants(term)):
+            score += 1
+    return score
 
 
 _RELAXATION_LABELS = {

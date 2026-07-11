@@ -79,3 +79,23 @@ def test_zero_results_relaxes_metal_color_before_other_filters():
     assert result["count"] > 0
     assert result["relaxed_filters"] == ["metal_color"]
     assert all(p["category"] == "ring" for p in result["products"])
+
+
+def test_query_stone_name_matches_in_english_or_japanese():
+    # the ruby pendant's catalog text is Japanese ("ルビー"); an English
+    # query term must still surface it via the bilingual gem-name alias.
+    result_en = search_products(SearchProductsInput(query="ruby pendant", limit=10))
+    result_jp = search_products(SearchProductsInput(query="ルビー ペンダント", limit=10))
+
+    assert result_en["products"][0]["id"] == 2
+    assert result_jp["products"][0]["id"] == 2
+
+
+def test_ruby_pendant_matches_the_canonical_demo_scenario():
+    # the ruby birthstone pendant is curated to satisfy the demo scenario
+    # (wife's July birthday, yellow-gold/delicate style, budget 30000) on a
+    # single product, so gift-meaning and style preference never conflict.
+    result = search_products(SearchProductsInput(query="ルビー", metal_color="yellow_gold", budget_max_jpy=30000, limit=10))
+
+    assert any(p["id"] == 2 for p in result["products"])
+    assert "relaxed_filters" not in result

@@ -60,3 +60,41 @@ def test_reason_without_master_data_returns_note_to_avoid_hallucination():
     assert "birthstone" not in result
     assert "anniversary" not in result
     assert "note" in result
+
+
+def test_stone_name_lookup_by_english_alias():
+    result = lookup_gift_symbolism(LookupGiftSymbolismInput(gift_reason="birthday", stone_name="ruby"))
+
+    assert result["stone"]["name_jp"] == "ルビー"
+    assert result["stone"]["meaning"]
+
+
+def test_stone_name_lookup_by_japanese_name():
+    result = lookup_gift_symbolism(LookupGiftSymbolismInput(gift_reason="birthday", stone_name="サファイア"))
+
+    assert result["stone"]["name_en"] == "Sapphire"
+
+
+def test_stone_name_lookup_finds_alternative_stones():
+    result = lookup_gift_symbolism(LookupGiftSymbolismInput(gift_reason="birthday", stone_name="ムーンストーン"))
+
+    assert result["stone"]["name_en"] == "Moonstone"
+
+
+def test_stone_name_not_in_master_returns_note_not_hallucinated_meaning():
+    result = lookup_gift_symbolism(LookupGiftSymbolismInput(gift_reason="birthday", stone_name="ラピスラズリ"))
+
+    assert "stone" not in result
+    assert "stone_note" in result
+    assert "ラピスラズリ" in result["stone_note"]
+
+
+def test_stone_name_works_independently_of_birth_month():
+    # e.g. showing a sapphire product to a July (ruby) customer as a
+    # stylistic option, not as their birthstone.
+    result = lookup_gift_symbolism(
+        LookupGiftSymbolismInput(gift_reason="birthday", birth_month=7, stone_name="サファイア")
+    )
+
+    assert result["birthstone"]["name_jp"] == "ルビー"
+    assert result["stone"]["name_jp"] == "サファイア"

@@ -43,7 +43,7 @@
     "name": "誕生石ペンダント ルビー(7月)",
     "slug": "birthstone-pendant-ruby-july",
     "permalink": "https://example.com/product/birthstone-pendant-ruby-july",
-    "description": "<p>7月の誕生石ルビーを、華奢なピンクゴールドのチェーンに合わせたペンダント。情熱と深い愛情を意味するルビーの赤が、さりげなく上品に映えます。</p>",
+    "description": "<p>7月の誕生石ルビーを、華奢なイエローゴールドのチェーンに合わせたペンダント。情熱と深い愛情を意味するルビーの赤が、さりげなく上品に映えます。</p>",
     "short_description": "<p>7月誕生石ルビーの華奢なペンダント。</p>",
     "sku": "JA-002",
     "prices": {
@@ -71,7 +71,7 @@
     "is_purchasable": true,
     "is_in_stock": true,
     "glb_url": "https://example.com/models/ruby-pendant.glb",
-    "metal_color": "pink_gold",
+    "metal_color": "yellow_gold",
     "style": "delicate_minimal",
     "motif": "none",
     "stone": "colored_gem",

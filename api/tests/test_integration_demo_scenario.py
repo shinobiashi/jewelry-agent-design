@@ -59,6 +59,14 @@ def test_photo_hearing_scenario_never_reports_zero_search_results():
             f"search_products returned 0 results for args={event['args']} (result={event['result']}) - this is the regression being pinned"
         )
 
+    # A non-empty result set alone doesn't catch the case where the agent's
+    # own style filter (e.g. metal_color=yellow_gold) legitimately excludes
+    # the birthstone-matched product from candidates: the ruby pendant
+    # (id=2) is curated (yellow_gold, delicate, ¥28,000) to satisfy this exact
+    # scenario, so it must show up among the proposed products.
+    proposed_ids = {p["id"] for event in search_events for p in event["result"].get("products", [])}
+    assert 2 in proposed_ids, f"expected the ruby birthstone pendant (product id=2) among search_products results, got product ids: {sorted(proposed_ids)}"
+
     forbidden_phrases = ("在庫切れ", "品切れ", "取り扱いがございません", "取り扱いがありません")
     for turn in turns:
         for forbidden in forbidden_phrases:

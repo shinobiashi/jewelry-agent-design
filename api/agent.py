@@ -21,9 +21,42 @@ MAX_TOOL_ROUNDS = 8
 # before it reaches the customer.
 _LEAKED_TOOL_CALL_PATTERN = re.compile(r"\b(?:" + "|".join(re.escape(name) for name in TOOL_NAMES) + r")\s*\([^()]*\)\.?")
 
+# Safety net: system.md also instructs the model to never narrate its own
+# process ("（現在、商品をお調べしています）", "※ツールを呼びます。") instead of
+# just calling tools silently and replying once it has something to say.
+# Reproduced live with weaker models regardless of the instruction, so strip
+# it defensively too. Keyed on vocabulary that only makes sense as
+# self-narration (a real customer-facing footnote like "（税込）" or
+# "※送料無料" never mentions these) to avoid stripping legitimate asides.
+_NARRATION_KEYWORDS = [
+    "ツール",
+    "検索中",
+    "処理中",
+    "確認中",
+    "お調べして",
+    "実行します",
+    "回答を待つ",
+    "内部処理",
+    "function call",
+]
+_NARRATION_KEYWORD_GROUP = "|".join(re.escape(keyword) for keyword in _NARRATION_KEYWORDS)
+_NARRATION_PAREN_PATTERN = re.compile(r"[（(][^）()]*(?:" + _NARRATION_KEYWORD_GROUP + r")[^）()]*[）)]")
+_NARRATION_LINE_PATTERN = re.compile(r"^[ \t]*※[^\n]*(?:" + _NARRATION_KEYWORD_GROUP + r")[^\n]*$", re.MULTILINE)
+
 
 def _strip_leaked_tool_call_syntax(text: str) -> str:
-    cleaned = _LEAKED_TOOL_CALL_PATTERN.sub("", text)
+    return _LEAKED_TOOL_CALL_PATTERN.sub("", text)
+
+
+def _strip_stage_direction_narration(text: str) -> str:
+    cleaned = _NARRATION_PAREN_PATTERN.sub("", text)
+    cleaned = _NARRATION_LINE_PATTERN.sub("", cleaned)
+    return cleaned
+
+
+def _sanitize_reply(text: str) -> str:
+    cleaned = _strip_leaked_tool_call_syntax(text)
+    cleaned = _strip_stage_direction_narration(cleaned)
     cleaned = re.sub(r"[ \t]+\n", "\n", cleaned)
     cleaned = re.sub(r"\n{3,}", "\n\n", cleaned)
     return cleaned.strip()
@@ -164,7 +197,7 @@ def run_turn(session_id: str, message: str, image_base64: str | None = None) -> 
         del session.history[history_checkpoint:]
         raise
 
-    reply_text = _strip_leaked_tool_call_syntax("\n\n".join(reply_segments))
+    reply_text = _sanitize_reply("\n\n".join(reply_segments))
 
     return {
         "reply": reply_text,

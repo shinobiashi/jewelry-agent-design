@@ -1,0 +1,394 @@
+[
+  {
+    "id": 1,
+    "name": "スネークペンダント プラチナ×エメラルド",
+    "slug": "snake-pendant-platinum-emerald",
+    "permalink": "https://example.com/product/snake-pendant-platinum-emerald",
+    "description": "<p>プラチナの滑らかな曲線でスネークモチーフを表現し、頭部にエメラルドをあしらったシグネチャーペンダント。光を通すエメラルドの透明感が、動きのある造形をさらに引き立てます。</p>",
+    "short_description": "<p>プラチナ×エメラルドの主役級ペンダント。</p>",
+    "sku": "JA-001",
+    "prices": {
+      "price": "29800",
+      "regular_price": "29800",
+      "sale_price": "",
+      "currency_code": "JPY",
+      "currency_symbol": "¥",
+      "currency_minor_unit": 0,
+      "currency_decimal_separator": ".",
+      "currency_thousand_separator": ",",
+      "currency_prefix": "¥",
+      "currency_suffix": ""
+    },
+    "images": [
+      {
+        "id": 101,
+        "src": "https://example.com/wp-content/uploads/snake-pendant.jpg",
+        "thumbnail": "https://example.com/wp-content/uploads/snake-pendant-thumb.jpg",
+        "name": "スネークペンダント プラチナ×エメラルド",
+        "alt": "スネークペンダント プラチナ×エメラルド"
+      }
+    ],
+    "categories": [{ "id": 1, "name": "ネックレス", "slug": "necklace" }],
+    "is_purchasable": true,
+    "is_in_stock": true,
+    "glb_url": "https://example.com/models/snake-pendant.glb",
+    "metal_color": "platinum_silver",
+    "style": "bold_statement",
+    "motif": "animal",
+    "stone": "colored_gem",
+    "category": "necklace"
+  },
+  {
+    "id": 2,
+    "name": "誕生石ペンダント ルビー(7月)",
+    "slug": "birthstone-pendant-ruby-july",
+    "permalink": "https://example.com/product/birthstone-pendant-ruby-july",
+    "description": "<p>7月の誕生石ルビーを、華奢なピンクゴールドのチェーンに合わせたペンダント。情熱と深い愛情を意味するルビーの赤が、さりげなく上品に映えます。</p>",
+    "short_description": "<p>7月誕生石ルビーの華奢なペンダント。</p>",
+    "sku": "JA-002",
+    "prices": {
+      "price": "28000",
+      "regular_price": "28000",
+      "sale_price": "",
+      "currency_code": "JPY",
+      "currency_symbol": "¥",
+      "currency_minor_unit": 0,
+      "currency_decimal_separator": ".",
+      "currency_thousand_separator": ",",
+      "currency_prefix": "¥",
+      "currency_suffix": ""
+    },
+    "images": [
+      {
+        "id": 102,
+        "src": "https://example.com/wp-content/uploads/ruby-pendant.jpg",
+        "thumbnail": "https://example.com/wp-content/uploads/ruby-pendant-thumb.jpg",
+        "name": "誕生石ペンダント ルビー(7月)",
+        "alt": "誕生石ペンダント ルビー(7月)"
+      }
+    ],
+    "categories": [{ "id": 1, "name": "ネックレス", "slug": "necklace" }],
+    "is_purchasable": true,
+    "is_in_stock": true,
+    "glb_url": "https://example.com/models/ruby-pendant.glb",
+    "metal_color": "pink_gold",
+    "style": "delicate_minimal",
+    "motif": "none",
+    "stone": "colored_gem",
+    "category": "necklace"
+  },
+  {
+    "id": 3,
+    "name": "誕生石ペンダント サファイア(9月)",
+    "slug": "birthstone-pendant-sapphire-september",
+    "permalink": "https://example.com/product/birthstone-pendant-sapphire-september",
+    "description": "<p>9月の誕生石サファイアを、ホワイトゴールドの上品な台座で仕立てたペンダント。誠実さと変わらぬ心を意味するサファイアの深い青が知的な印象を添えます。</p>",
+    "short_description": "<p>9月誕生石サファイアのクラシックなペンダント。</p>",
+    "sku": "JA-003",
+    "prices": {
+      "price": "32000",
+      "regular_price": "32000",
+      "sale_price": "",
+      "currency_code": "JPY",
+      "currency_symbol": "¥",
+      "currency_minor_unit": 0,
+      "currency_decimal_separator": ".",
+      "currency_thousand_separator": ",",
+      "currency_prefix": "¥",
+      "currency_suffix": ""
+    },
+    "images": [
+      {
+        "id": 103,
+        "src": "https://example.com/wp-content/uploads/sapphire-pendant.jpg",
+        "thumbnail": "https://example.com/wp-content/uploads/sapphire-pendant-thumb.jpg",
+        "name": "誕生石ペンダント サファイア(9月)",
+        "alt": "誕生石ペンダント サファイア(9月)"
+      }
+    ],
+    "categories": [{ "id": 1, "name": "ネックレス", "slug": "necklace" }],
+    "is_purchasable": true,
+    "is_in_stock": true,
+    "glb_url": "https://example.com/models/sapphire-pendant.glb",
+    "metal_color": "white_gold",
+    "style": "classic_elegant",
+    "motif": "none",
+    "stone": "colored_gem",
+    "category": "necklace"
+  },
+  {
+    "id": 4,
+    "name": "誕生石ペンダント アメジスト(2月)",
+    "slug": "birthstone-pendant-amethyst-february",
+    "permalink": "https://example.com/product/birthstone-pendant-amethyst-february",
+    "description": "<p>2月の誕生石アメジストを、イエローゴールドの華奢なチェーンにあしらったペンダント。誠実さと心の平和を意味する紫が、上品な抜け感を演出します。</p>",
+    "short_description": "<p>2月誕生石アメジストの華奢なペンダント。</p>",
+    "sku": "JA-004",
+    "prices": {
+      "price": "25000",
+      "regular_price": "25000",
+      "sale_price": "",
+      "currency_code": "JPY",
+      "currency_symbol": "¥",
+      "currency_minor_unit": 0,
+      "currency_decimal_separator": ".",
+      "currency_thousand_separator": ",",
+      "currency_prefix": "¥",
+      "currency_suffix": ""
+    },
+    "images": [
+      {
+        "id": 104,
+        "src": "https://example.com/wp-content/uploads/amethyst-pendant.jpg",
+        "thumbnail": "https://example.com/wp-content/uploads/amethyst-pendant-thumb.jpg",
+        "name": "誕生石ペンダント アメジスト(2月)",
+        "alt": "誕生石ペンダント アメジスト(2月)"
+      }
+    ],
+    "categories": [{ "id": 1, "name": "ネックレス", "slug": "necklace" }],
+    "is_purchasable": true,
+    "is_in_stock": true,
+    "glb_url": "https://example.com/models/amethyst-pendant.glb",
+    "metal_color": "yellow_gold",
+    "style": "delicate_minimal",
+    "motif": "none",
+    "stone": "colored_gem",
+    "category": "necklace"
+  },
+  {
+    "id": 5,
+    "name": "K18アズキチェーン",
+    "slug": "k18-azuki-chain",
+    "permalink": "https://example.com/product/k18-azuki-chain",
+    "description": "<p>丸みのある小豆状のリングを連ねたK18イエローゴールドのチェーン。ペンダントの重ね付けやチェーン交換のアップグレードにも人気の定番アイテム。</p>",
+    "short_description": "<p>K18イエローゴールドのアズキチェーン。</p>",
+    "sku": "JA-005",
+    "prices": {
+      "price": "12000",
+      "regular_price": "12000",
+      "sale_price": "",
+      "currency_code": "JPY",
+      "currency_symbol": "¥",
+      "currency_minor_unit": 0,
+      "currency_decimal_separator": ".",
+      "currency_thousand_separator": ",",
+      "currency_prefix": "¥",
+      "currency_suffix": ""
+    },
+    "images": [
+      {
+        "id": 105,
+        "src": "https://example.com/wp-content/uploads/azuki-chain.jpg",
+        "thumbnail": "https://example.com/wp-content/uploads/azuki-chain-thumb.jpg",
+        "name": "K18アズキチェーン",
+        "alt": "K18アズキチェーン"
+      }
+    ],
+    "categories": [{ "id": 2, "name": "チェーン", "slug": "chain" }],
+    "is_purchasable": true,
+    "is_in_stock": true,
+    "glb_url": "https://example.com/models/azuki-chain.glb",
+    "metal_color": "yellow_gold",
+    "style": "classic_elegant",
+    "motif": "none",
+    "stone": "none",
+    "chain_type": "azuki",
+    "category": "chain"
+  },
+  {
+    "id": 6,
+    "name": "ベネチアンチェーン",
+    "slug": "venetian-chain",
+    "permalink": "https://example.com/product/venetian-chain",
+    "description": "<p>四角い駒を鎖状に繋いだ、フラットで光の反射が美しいベネチアンチェーン。カジュアルにもフォーマルにも合わせやすいチェーン交換用アイテム。</p>",
+    "short_description": "<p>フラットで光沢感のあるベネチアンチェーン。</p>",
+    "sku": "JA-006",
+    "prices": {
+      "price": "18000",
+      "regular_price": "18000",
+      "sale_price": "",
+      "currency_code": "JPY",
+      "currency_symbol": "¥",
+      "currency_minor_unit": 0,
+      "currency_decimal_separator": ".",
+      "currency_thousand_separator": ",",
+      "currency_prefix": "¥",
+      "currency_suffix": ""
+    },
+    "images": [
+      {
+        "id": 106,
+        "src": "https://example.com/wp-content/uploads/venetian-chain.jpg",
+        "thumbnail": "https://example.com/wp-content/uploads/venetian-chain-thumb.jpg",
+        "name": "ベネチアンチェーン",
+        "alt": "ベネチアンチェーン"
+      }
+    ],
+    "categories": [{ "id": 2, "name": "チェーン", "slug": "chain" }],
+    "is_purchasable": true,
+    "is_in_stock": true,
+    "glb_url": "https://example.com/models/venetian-chain.glb",
+    "metal_color": "white_gold",
+    "style": "casual",
+    "motif": "none",
+    "stone": "none",
+    "chain_type": "venetian",
+    "category": "chain"
+  },
+  {
+    "id": 7,
+    "name": "一粒ダイヤモンドリング プラチナ",
+    "slug": "solitaire-diamond-ring-platinum",
+    "permalink": "https://example.com/product/solitaire-diamond-ring-platinum",
+    "description": "<p>プラチナの甲丸リングに一粒ダイヤモンドをセットした、永遠の輝きを意味するクラシックなリング。記念日やプロポーズの贈り物にも選ばれる定番デザイン。</p>",
+    "short_description": "<p>プラチナの一粒ダイヤモンドリング。</p>",
+    "sku": "JA-007",
+    "prices": {
+      "price": "45000",
+      "regular_price": "45000",
+      "sale_price": "",
+      "currency_code": "JPY",
+      "currency_symbol": "¥",
+      "currency_minor_unit": 0,
+      "currency_decimal_separator": ".",
+      "currency_thousand_separator": ",",
+      "currency_prefix": "¥",
+      "currency_suffix": ""
+    },
+    "images": [
+      {
+        "id": 107,
+        "src": "https://example.com/wp-content/uploads/solitaire-ring.jpg",
+        "thumbnail": "https://example.com/wp-content/uploads/solitaire-ring-thumb.jpg",
+        "name": "一粒ダイヤモンドリング プラチナ",
+        "alt": "一粒ダイヤモンドリング プラチナ"
+      }
+    ],
+    "categories": [{ "id": 3, "name": "リング", "slug": "ring" }],
+    "is_purchasable": true,
+    "is_in_stock": true,
+    "glb_url": "https://example.com/models/solitaire-ring.glb",
+    "metal_color": "platinum_silver",
+    "style": "classic_elegant",
+    "motif": "none",
+    "stone": "diamond",
+    "category": "ring"
+  },
+  {
+    "id": 8,
+    "name": "ハートモチーフ華奢リング ピンクゴールド",
+    "slug": "heart-motif-slim-ring-pink-gold",
+    "permalink": "https://example.com/product/heart-motif-slim-ring-pink-gold",
+    "description": "<p>細身のピンクゴールドリングに、小さなハートを添えたさりげないデザイン。普段使いしやすく、重ね付けにも馴染む一本。</p>",
+    "short_description": "<p>ピンクゴールドの華奢なハートリング。</p>",
+    "sku": "JA-008",
+    "prices": {
+      "price": "15800",
+      "regular_price": "15800",
+      "sale_price": "",
+      "currency_code": "JPY",
+      "currency_symbol": "¥",
+      "currency_minor_unit": 0,
+      "currency_decimal_separator": ".",
+      "currency_thousand_separator": ",",
+      "currency_prefix": "¥",
+      "currency_suffix": ""
+    },
+    "images": [
+      {
+        "id": 108,
+        "src": "https://example.com/wp-content/uploads/heart-ring.jpg",
+        "thumbnail": "https://example.com/wp-content/uploads/heart-ring-thumb.jpg",
+        "name": "ハートモチーフ華奢リング ピンクゴールド",
+        "alt": "ハートモチーフ華奢リング ピンクゴールド"
+      }
+    ],
+    "categories": [{ "id": 3, "name": "リング", "slug": "ring" }],
+    "is_purchasable": true,
+    "is_in_stock": true,
+    "glb_url": "https://example.com/models/heart-ring.glb",
+    "metal_color": "pink_gold",
+    "style": "delicate_minimal",
+    "motif": "heart",
+    "stone": "none",
+    "category": "ring"
+  },
+  {
+    "id": 9,
+    "name": "パールピアス イエローゴールド",
+    "slug": "pearl-earrings-yellow-gold",
+    "permalink": "https://example.com/product/pearl-earrings-yellow-gold",
+    "description": "<p>イエローゴールドの台座に上質なパールをセットしたピアス。清らかさと気品を象徴し、成人祝いや誕生日ギフトの定番として人気。</p>",
+    "short_description": "<p>イエローゴールド台座のパールピアス。</p>",
+    "sku": "JA-009",
+    "prices": {
+      "price": "9800",
+      "regular_price": "9800",
+      "sale_price": "",
+      "currency_code": "JPY",
+      "currency_symbol": "¥",
+      "currency_minor_unit": 0,
+      "currency_decimal_separator": ".",
+      "currency_thousand_separator": ",",
+      "currency_prefix": "¥",
+      "currency_suffix": ""
+    },
+    "images": [
+      {
+        "id": 109,
+        "src": "https://example.com/wp-content/uploads/pearl-earrings.jpg",
+        "thumbnail": "https://example.com/wp-content/uploads/pearl-earrings-thumb.jpg",
+        "name": "パールピアス イエローゴールド",
+        "alt": "パールピアス イエローゴールド"
+      }
+    ],
+    "categories": [{ "id": 4, "name": "ピアス", "slug": "earring" }],
+    "is_purchasable": true,
+    "is_in_stock": true,
+    "glb_url": "https://example.com/models/pearl-earrings.glb",
+    "metal_color": "yellow_gold",
+    "style": "classic_elegant",
+    "motif": "none",
+    "stone": "pearl",
+    "category": "earring"
+  },
+  {
+    "id": 10,
+    "name": "ギフトラッピング",
+    "slug": "gift-wrapping",
+    "permalink": "https://example.com/product/gift-wrapping",
+    "description": "<p>専用ボックスとリボンでお包みするギフトラッピングサービス。メッセージカードの同梱も可能。</p>",
+    "short_description": "<p>専用ボックス+リボンのギフトラッピング。</p>",
+    "sku": "JA-010",
+    "prices": {
+      "price": "800",
+      "regular_price": "800",
+      "sale_price": "",
+      "currency_code": "JPY",
+      "currency_symbol": "¥",
+      "currency_minor_unit": 0,
+      "currency_decimal_separator": ".",
+      "currency_thousand_separator": ",",
+      "currency_prefix": "¥",
+      "currency_suffix": ""
+    },
+    "images": [
+      {
+        "id": 110,
+        "src": "https://example.com/wp-content/uploads/gift-wrapping.jpg",
+        "thumbnail": "https://example.com/wp-content/uploads/gift-wrapping-thumb.jpg",
+        "name": "ギフトラッピング",
+        "alt": "ギフトラッピング"
+      }
+    ],
+    "categories": [{ "id": 5, "name": "ギフト", "slug": "gift_wrapping" }],
+    "is_purchasable": true,
+    "is_in_stock": true,
+    "glb_url": null,
+    "metal_color": "none",
+    "style": "none",
+    "motif": "none",
+    "stone": "none",
+    "category": "gift_wrapping"
+  }
+]

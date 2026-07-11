@@ -1,0 +1,121 @@
+import base64
+import time
+from pathlib import Path
+
+from google import genai
+from google.genai import types
+
+from config import settings
+from tools import TOOLS, call_tool
+
+SYSTEM_INSTRUCTION = (Path(__file__).resolve().parent / "prompts" / "system.md").read_text(encoding="utf-8")
+
+MAX_TOOL_ROUNDS = 5
+
+
+class SessionState:
+    def __init__(self) -> None:
+        self.history: list[types.Content] = []
+        self.customer_context: dict = {}
+        self.style_profile: dict = {}
+
+
+_SESSIONS: dict[str, SessionState] = {}
+_client: genai.Client | None = None
+
+
+def get_client() -> genai.Client:
+    global _client
+    if _client is None:
+        _client = genai.Client(api_key=settings.gemini_api_key)
+    return _client
+
+
+def get_session(session_id: str) -> SessionState:
+    return _SESSIONS.setdefault(session_id, SessionState())
+
+
+def _build_user_parts(message: str, image_base64: str | None) -> list[types.Part]:
+    parts: list[types.Part] = []
+    if message:
+        parts.append(types.Part.from_text(text=message))
+    if image_base64:
+        parts.append(types.Part.from_bytes(data=base64.b64decode(image_base64), mime_type="image/jpeg"))
+    return parts
+
+
+def _extract_quick_replies(tool_events: list[dict]) -> list[str] | None:
+    for event in reversed(tool_events):
+        replies = event["result"].get("quick_replies")
+        if replies:
+            return replies
+    return None
+
+
+def _extract_product_cards(tool_events: list[dict]) -> list[dict] | None:
+    for event in reversed(tool_events):
+        if event["tool"] == "search_products":
+            return event["result"].get("products")
+    return None
+
+
+def _extract_model_url(tool_events: list[dict]) -> str | None:
+    for event in reversed(tool_events):
+        if event["tool"] == "show_3d_model":
+            return event["result"].get("glb_url")
+    return None
+
+
+def run_turn(session_id: str, message: str, image_base64: str | None = None) -> dict:
+    session = get_session(session_id)
+    client = get_client()
+
+    session.history.append(types.Content(role="user", parts=_build_user_parts(message, image_base64)))
+
+    tool_events: list[dict] = []
+    reply_text = ""
+
+    for _ in range(MAX_TOOL_ROUNDS):
+        response = client.models.generate_content(
+            model=settings.gemini_model,
+            contents=session.history,
+            config=types.GenerateContentConfig(
+                system_instruction=SYSTEM_INSTRUCTION,
+                tools=TOOLS,
+            ),
+        )
+        candidate = response.candidates[0]
+        session.history.append(candidate.content)
+
+        function_calls = [part.function_call for part in candidate.content.parts if part.function_call]
+
+        if not function_calls:
+            reply_text = response.text or ""
+            break
+
+        function_response_parts = []
+        for fc in function_calls:
+            args = dict(fc.args or {})
+            started_at = time.monotonic()
+            result = call_tool(fc.name, args)
+            latency_ms = int((time.monotonic() - started_at) * 1000)
+
+            if fc.name == "set_customer_context":
+                session.customer_context.update(result)
+            elif fc.name == "save_style_profile":
+                session.style_profile.update(result)
+
+            tool_events.append({"tool": fc.name, "args": args, "result": result, "latency_ms": latency_ms})
+            function_response_parts.append(types.Part.from_function_response(name=fc.name, response=result))
+
+        session.history.append(types.Content(role="user", parts=function_response_parts))
+    else:
+        reply_text = "申し訳ございません、うまく応答をまとめられませんでした。もう一度お伝えいただけますか?"
+
+    return {
+        "reply": reply_text,
+        "tool_events": tool_events,
+        "quick_replies": _extract_quick_replies(tool_events),
+        "product_cards": _extract_product_cards(tool_events),
+        "model_url": _extract_model_url(tool_events),
+    }

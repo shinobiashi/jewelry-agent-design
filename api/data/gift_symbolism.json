@@ -1,0 +1,190 @@
+{
+  "birthstones": [
+    {
+      "month": 1,
+      "name_jp": "ガーネット",
+      "name_en": "Garnet",
+      "meaning": "真実の愛、友愛、貞操。大切な人との絆を守る石とされる。",
+      "alternative_stones": []
+    },
+    {
+      "month": 2,
+      "name_jp": "アメジスト",
+      "name_en": "Amethyst",
+      "meaning": "誠実、心の平和。冷静さと誠実さの象徴。",
+      "alternative_stones": []
+    },
+    {
+      "month": 3,
+      "name_jp": "アクアマリン",
+      "name_en": "Aquamarine",
+      "meaning": "沈着、勇敢、聡明。海のような澄んだ心を象徴する石。",
+      "alternative_stones": [
+        { "name_jp": "サンゴ", "name_en": "Coral", "meaning": "防御、長寿、幸福な結婚" }
+      ]
+    },
+    {
+      "month": 4,
+      "name_jp": "ダイヤモンド",
+      "name_en": "Diamond",
+      "meaning": "永遠の絆、清浄無垢。何にも傷つかない強さの象徴。",
+      "alternative_stones": []
+    },
+    {
+      "month": 5,
+      "name_jp": "エメラルド",
+      "name_en": "Emerald",
+      "meaning": "幸運、幸福。愛の喜びと希望を象徴する石。",
+      "alternative_stones": []
+    },
+    {
+      "month": 6,
+      "name_jp": "パール(真珠)",
+      "name_en": "Pearl",
+      "meaning": "健康、富、長寿。清らかさと気品の象徴。",
+      "alternative_stones": [
+        { "name_jp": "ムーンストーン", "name_en": "Moonstone", "meaning": "感受性、優美、新たな始まり" }
+      ]
+    },
+    {
+      "month": 7,
+      "name_jp": "ルビー",
+      "name_en": "Ruby",
+      "meaning": "情熱、勇気、威厳。深い愛情を象徴する石。",
+      "alternative_stones": []
+    },
+    {
+      "month": 8,
+      "name_jp": "ペリドット",
+      "name_en": "Peridot",
+      "meaning": "夫婦愛、幸福。太陽の光を宿すとされる石。",
+      "alternative_stones": [
+        { "name_jp": "サードオニキス", "name_en": "Sardonyx", "meaning": "夫婦の幸福、調和" }
+      ]
+    },
+    {
+      "month": 9,
+      "name_jp": "サファイア",
+      "name_en": "Sapphire",
+      "meaning": "誠実、慈愛、徳望。変わらぬ心を象徴する石。",
+      "alternative_stones": []
+    },
+    {
+      "month": 10,
+      "name_jp": "オパール",
+      "name_en": "Opal",
+      "meaning": "幸福、希望。移ろう輝きが未来への希望を象徴する。",
+      "alternative_stones": [
+        { "name_jp": "トルマリン", "name_en": "Tourmaline", "meaning": "創造性、寛容" }
+      ]
+    },
+    {
+      "month": 11,
+      "name_jp": "トパーズ",
+      "name_en": "Topaz",
+      "meaning": "友情、希望。誠実な心を象徴する石。",
+      "alternative_stones": [
+        { "name_jp": "シトリン", "name_en": "Citrine", "meaning": "繁栄、希望" }
+      ]
+    },
+    {
+      "month": 12,
+      "name_jp": "ターコイズ",
+      "name_en": "Turquoise",
+      "meaning": "成功、繁栄。旅の安全や幸運を呼ぶ石とされる。",
+      "alternative_stones": [
+        { "name_jp": "タンザナイト", "name_en": "Tanzanite", "meaning": "気品、変容" },
+        { "name_jp": "ジルコン", "name_en": "Zircon", "meaning": "繁栄、心の安定" }
+      ]
+    }
+  ],
+  "wedding_anniversaries": [
+    {
+      "years": 1,
+      "name_jp": "紙婚式",
+      "name_en": "Paper Wedding",
+      "meaning": "白い紙のように真っさらな夫婦の始まりを意味する。二人でこれから何色にも染めていく最初の一年。"
+    },
+    {
+      "years": 5,
+      "name_jp": "木婚式",
+      "name_en": "Wood Wedding",
+      "meaning": "木のようにしっかりとした絆が根を張り始める節目。深みのある愛情を象徴する。"
+    },
+    {
+      "years": 10,
+      "name_jp": "錫婚式(アルミ婚式)",
+      "name_en": "Tin Wedding",
+      "meaning": "しなやかで柔軟な錫のように、角が取れて円熟してきた夫婦仲を象徴する。日本では10周年を「スイートテン」と呼び、ダイヤモンドジュエリーを贈る習慣が広まっている。",
+      "note": "スイートテンダイヤモンド: 結婚10周年に妻へダイヤモンドを贈る日本独自の習慣。当時のCM等をきっかけに定着した。"
+    },
+    {
+      "years": 15,
+      "name_jp": "水晶婚式",
+      "name_en": "Crystal Wedding",
+      "meaning": "水晶のように透明で曇りのない、まっすぐな信頼関係を象徴する。"
+    },
+    {
+      "years": 20,
+      "name_jp": "磁器婚式",
+      "name_en": "China Wedding",
+      "meaning": "上質な磁器のように、長い年月をかけて培われた優雅で洗練された夫婦関係を意味する。"
+    },
+    {
+      "years": 25,
+      "name_jp": "銀婚式",
+      "name_en": "Silver Wedding",
+      "meaning": "銀のように穏やかで気品ある輝きを増した夫婦仲。人生の大きな節目として盛大に祝われることが多い。"
+    },
+    {
+      "years": 30,
+      "name_jp": "真珠婚式",
+      "name_en": "Pearl Wedding",
+      "meaning": "真珠のように、時間をかけて磨かれてきた深い愛情と気品を象徴する。"
+    },
+    {
+      "years": 50,
+      "name_jp": "金婚式",
+      "name_en": "Golden Wedding",
+      "meaning": "金のように色褪せない、揺るぎない絆を意味する。人生を共にした最大級の節目として祝う。"
+    },
+    {
+      "years": 60,
+      "name_jp": "ダイヤモンド婚式",
+      "name_en": "Diamond Wedding",
+      "meaning": "ダイヤモンドのように何にも代えがたい、永遠に輝き続ける夫婦の絆を象徴する最上の節目。"
+    }
+  ],
+  "birth_celebration_motifs": [
+    {
+      "motif": "誕生石ベビーリング",
+      "meaning": "生まれた月の誕生石を用い、赤ちゃんの健やかな成長と幸福を願う定番の贈り物。"
+    },
+    {
+      "motif": "スター(星)",
+      "meaning": "夜空の星のように、その子の未来を優しく照らし続けるようにという願いが込められる。"
+    },
+    {
+      "motif": "エンジェルウィング(天使の羽)",
+      "meaning": "天使に見守られ、無事に健やかに育ってほしいという祈りを象徴するモチーフ。"
+    },
+    {
+      "motif": "ネームプレート(刻印)",
+      "meaning": "赤ちゃんの名前や生年月日を刻み、生まれた瞬間の記念として一生残せる贈り物にする。"
+    }
+  ],
+  "coming_of_age_graduation_motifs": [
+    {
+      "motif": "パール(真珠)ネックレス・ピアス",
+      "meaning": "大人の女性への第一歩を祝う定番ギフト。清らかさと気品を象徴し、フォーマルな場にも使える一生ものとして人気。"
+    },
+    {
+      "motif": "一粒ダイヤモンドネックレス",
+      "meaning": "永遠に変わらない輝きを、これから始まる新しい人生への贈り物として。"
+    },
+    {
+      "motif": "誕生石ジュエリー",
+      "meaning": "その人が生まれた月の石を贈り、「あなただけの特別な一品」というメッセージを込める。"
+    }
+  ]
+}

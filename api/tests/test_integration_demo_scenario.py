@@ -1,0 +1,67 @@
+import base64
+from pathlib import Path
+
+import pytest
+
+import agent
+from config import settings
+
+FIXTURE_IMAGE = Path(__file__).resolve().parent / "fixtures" / "gold_ring.jpg"
+
+pytestmark = pytest.mark.skipif(
+    not settings.gemini_api_key,
+    reason="GEMINI_API_KEY not configured; skipping live-Gemini integration test",
+)
+
+
+def _image_base64() -> str:
+    return base64.b64encode(FIXTURE_IMAGE.read_bytes()).decode()
+
+
+def test_photo_hearing_scenario_never_reports_zero_search_results():
+    """Pins the bug: after a style-photo turn, search_products used to return
+    0 results (metal_color like "ゴールド"/"gold" didn't match the internal
+    "yellow_gold" token) and the agent narrated it as being out of stock.
+
+    The model decides on its own how many turns to spend hearing vs.
+    searching, so this drives the conversation for a few turns and checks
+    every search_products call that happens along the way, rather than
+    assuming it lands on a specific turn.
+    """
+    session_id = "integration-test-photo-scenario"
+    agent._SESSIONS.pop(session_id, None)
+
+    turns = [
+        agent.run_turn(
+            session_id,
+            "妻の誕生日プレゼントを探しています。手持ちのジュエリーの写真です。7月生まれで、予算は3万円くらいです。",
+            image_base64=_image_base64(),
+        )
+    ]
+
+    all_events = list(turns[0]["tool_events"])
+    photo_style_events = [e for e in all_events if e["tool"] == "save_style_profile" and e["args"].get("source") == "photo"]
+    assert photo_style_events, f"expected a save_style_profile(source=photo) call, got: {all_events}"
+
+    follow_ups = ["おすすめを見せてください", "はい、お願いします"]
+    for message in follow_ups:
+        if any(e["tool"] == "search_products" for e in all_events):
+            break
+        turn = agent.run_turn(session_id, message)
+        turns.append(turn)
+        all_events.extend(turn["tool_events"])
+
+    search_events = [e for e in all_events if e["tool"] == "search_products"]
+    assert search_events, f"expected a search_products call within a few turns, got tool calls: {[e['tool'] for e in all_events]}"
+
+    for event in search_events:
+        assert event["result"].get("count", 0) > 0, (
+            f"search_products returned 0 results for args={event['args']} (result={event['result']}) - this is the regression being pinned"
+        )
+
+    forbidden_phrases = ("在庫切れ", "品切れ", "取り扱いがございません", "取り扱いがありません")
+    for turn in turns:
+        for forbidden in forbidden_phrases:
+            assert forbidden not in turn["reply"], f"reply incorrectly claims out-of-stock: {turn['reply']!r}"
+
+    agent._SESSIONS.pop(session_id, None)

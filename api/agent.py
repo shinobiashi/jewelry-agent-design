@@ -35,12 +35,25 @@ def get_session(session_id: str) -> SessionState:
     return _SESSIONS.setdefault(session_id, SessionState())
 
 
+def _sniff_image_mime_type(image_bytes: bytes) -> str:
+    if image_bytes.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if image_bytes.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if image_bytes.startswith(b"RIFF") and image_bytes[8:12] == b"WEBP":
+        return "image/webp"
+    if image_bytes.startswith(b"GIF87a") or image_bytes.startswith(b"GIF89a"):
+        return "image/gif"
+    return "image/jpeg"
+
+
 def _build_user_parts(message: str, image_base64: str | None) -> list[types.Part]:
     parts: list[types.Part] = []
     if message:
         parts.append(types.Part.from_text(text=message))
     if image_base64:
-        parts.append(types.Part.from_bytes(data=base64.b64decode(image_base64), mime_type="image/jpeg"))
+        image_bytes = base64.b64decode(image_base64)
+        parts.append(types.Part.from_bytes(data=image_bytes, mime_type=_sniff_image_mime_type(image_bytes)))
     return parts
 
 
@@ -70,47 +83,54 @@ def run_turn(session_id: str, message: str, image_base64: str | None = None) -> 
     session = get_session(session_id)
     client = get_client()
 
+    history_checkpoint = len(session.history)
     session.history.append(types.Content(role="user", parts=_build_user_parts(message, image_base64)))
 
     tool_events: list[dict] = []
     reply_text = ""
 
-    for _ in range(MAX_TOOL_ROUNDS):
-        response = client.models.generate_content(
-            model=settings.gemini_model,
-            contents=session.history,
-            config=types.GenerateContentConfig(
-                system_instruction=SYSTEM_INSTRUCTION,
-                tools=TOOLS,
-            ),
-        )
-        candidate = response.candidates[0]
-        session.history.append(candidate.content)
+    try:
+        for _ in range(MAX_TOOL_ROUNDS):
+            response = client.models.generate_content(
+                model=settings.gemini_model,
+                contents=session.history,
+                config=types.GenerateContentConfig(
+                    system_instruction=SYSTEM_INSTRUCTION,
+                    tools=TOOLS,
+                ),
+            )
+            candidate = response.candidates[0]
+            session.history.append(candidate.content)
 
-        function_calls = [part.function_call for part in candidate.content.parts if part.function_call]
+            function_calls = [part.function_call for part in candidate.content.parts if part.function_call]
 
-        if not function_calls:
-            reply_text = response.text or ""
-            break
+            if not function_calls:
+                reply_text = response.text or ""
+                break
 
-        function_response_parts = []
-        for fc in function_calls:
-            args = dict(fc.args or {})
-            started_at = time.monotonic()
-            result = call_tool(fc.name, args)
-            latency_ms = int((time.monotonic() - started_at) * 1000)
+            function_response_parts = []
+            for fc in function_calls:
+                args = dict(fc.args or {})
+                started_at = time.monotonic()
+                result = call_tool(fc.name, args)
+                latency_ms = int((time.monotonic() - started_at) * 1000)
 
-            if fc.name == "set_customer_context":
-                session.customer_context.update(result)
-            elif fc.name == "save_style_profile":
-                session.style_profile.update(result)
+                if fc.name == "set_customer_context":
+                    session.customer_context.update(result)
+                elif fc.name == "save_style_profile":
+                    session.style_profile.update(result)
 
-            tool_events.append({"tool": fc.name, "args": args, "result": result, "latency_ms": latency_ms})
-            function_response_parts.append(types.Part.from_function_response(name=fc.name, response=result))
+                tool_events.append({"tool": fc.name, "args": args, "result": result, "latency_ms": latency_ms})
+                function_response_parts.append(types.Part.from_function_response(name=fc.name, response=result))
 
-        session.history.append(types.Content(role="user", parts=function_response_parts))
-    else:
-        reply_text = "申し訳ございません、うまく応答をまとめられませんでした。もう一度お伝えいただけますか?"
+            session.history.append(types.Content(role="user", parts=function_response_parts))
+        else:
+            reply_text = "申し訳ございません、うまく応答をまとめられませんでした。もう一度お伝えいただけますか?"
+    except Exception:
+        # Roll back to before this turn so a retry doesn't send a corrupted
+        # history (an unanswered user turn followed by another user turn).
+        del session.history[history_checkpoint:]
+        raise
 
     return {
         "reply": reply_text,

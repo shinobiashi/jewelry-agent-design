@@ -1,4 +1,5 @@
 import base64
+import re
 import time
 from pathlib import Path
 
@@ -6,11 +7,26 @@ from google import genai
 from google.genai import types
 
 from config import settings
-from tools import TOOLS, call_tool
+from tools import TOOL_NAMES, TOOLS, call_tool
 
 SYSTEM_INSTRUCTION = (Path(__file__).resolve().parent / "prompts" / "system.md").read_text(encoding="utf-8")
 
 MAX_TOOL_ROUNDS = 8
+
+# Safety net: the model is instructed (system.md) to always call tools via
+# function calling and never write the call syntax into its reply text, but
+# weaker models occasionally leak a pseudo-code line like
+# "offer_quick_replies(options=[...])" into otherwise-normal prose even
+# while also making the real function call. Strip any such leaked syntax
+# before it reaches the customer.
+_LEAKED_TOOL_CALL_PATTERN = re.compile(r"\b(?:" + "|".join(re.escape(name) for name in TOOL_NAMES) + r")\s*\([^()]*\)\.?")
+
+
+def _strip_leaked_tool_call_syntax(text: str) -> str:
+    cleaned = _LEAKED_TOOL_CALL_PATTERN.sub("", text)
+    cleaned = re.sub(r"[ \t]+\n", "\n", cleaned)
+    cleaned = re.sub(r"\n{3,}", "\n\n", cleaned)
+    return cleaned.strip()
 
 
 class SessionState:
@@ -115,7 +131,10 @@ def run_turn(session_id: str, message: str, image_base64: str | None = None) -> 
             if segment:
                 reply_segments.append(segment)
 
-            function_calls = [part.function_call for part in candidate.content.parts if part.function_call]
+            # candidate.content.parts can be None (e.g. an empty/blocked
+            # response) even though finish_reason looks normal.
+            parts = candidate.content.parts or []
+            function_calls = [part.function_call for part in parts if part.function_call]
 
             if not function_calls:
                 break
@@ -145,7 +164,7 @@ def run_turn(session_id: str, message: str, image_base64: str | None = None) -> 
         del session.history[history_checkpoint:]
         raise
 
-    reply_text = "\n\n".join(reply_segments)
+    reply_text = _strip_leaked_tool_call_syntax("\n\n".join(reply_segments))
 
     return {
         "reply": reply_text,

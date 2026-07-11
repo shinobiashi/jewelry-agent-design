@@ -109,3 +109,10 @@
   なければ lookup_gift_symbolism を stone_name 付きで呼んで確認し、
   マスタにない石(stone_note が返る)は石言葉に触れず、輝き・透明感・
   質感・デザインなど見た目の魅力で語る。
+- ツール(set_customer_context・lookup_gift_symbolism・save_style_profile・
+  search_products・present_products・show_3d_model・suggest_upsell・
+  offer_quick_replies)は必ず function calling の仕組みで呼び出すこと。
+  関数名や引数を応答テキストにそのまま書いてはいけない
+  (例: 「offer_quick_replies(options=[...])」のような記法を本文に
+  含めてはいけない。ツールを呼んだこと自体を顧客に説明する必要はなく、
+  顧客に語りかける自然な文章だけを本文に書く)。

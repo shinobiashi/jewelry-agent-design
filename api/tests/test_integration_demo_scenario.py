@@ -6,6 +6,7 @@ import pytest
 
 import agent
 from config import settings
+from tools import TOOL_NAMES
 
 FIXTURE_IMAGE = Path(__file__).resolve().parent / "fixtures" / "gold_ring.jpg"
 
@@ -13,6 +14,8 @@ pytestmark = pytest.mark.skipif(
     not settings.gemini_api_key,
     reason="GEMINI_API_KEY not configured; skipping live-Gemini integration test",
 )
+
+_LEAKED_TOOL_CALL_PATTERN = re.compile(r"\b(?:" + "|".join(re.escape(name) for name in TOOL_NAMES) + r")\s*\(")
 
 
 def _image_base64() -> str:
@@ -29,6 +32,17 @@ def _price_str(card: dict) -> str:
     # than the exact catalog name string, since the model may paraphrase a
     # secondary/alternative product's name instead of quoting it verbatim.
     return f"{int(card['prices']['price']):,}"
+
+
+def _assert_no_leaked_tool_call_syntax(turns: list[dict]) -> None:
+    # Regression: the model can call a tool correctly via function calling
+    # and *also* leak a pseudo-code line like
+    # "offer_quick_replies(options=[...])" into the same reply's prose.
+    # agent.py sanitizes this before it ever reaches the caller, so it
+    # must never survive into a turn's reply text.
+    for turn in turns:
+        match = _LEAKED_TOOL_CALL_PATTERN.search(turn["reply"])
+        assert match is None, f"reply leaks raw tool-call syntax {match.group()!r}: {turn['reply']!r}"
 
 
 def test_photo_hearing_scenario_never_reports_zero_search_results():
@@ -107,5 +121,26 @@ def test_photo_hearing_scenario_never_reports_zero_search_results():
                 f"product card {card['id']} ({card['name']!r}, ¥{_price_str(card)}) is not mentioned "
                 f"(by name or price) in the reply text it was returned alongside: {turn['reply']!r}"
             )
+
+    _assert_no_leaked_tool_call_syntax(turns)
+
+    agent._SESSIONS.pop(session_id, None)
+
+
+def test_no_photo_hearing_scenario_never_leaks_tool_call_syntax():
+    """Pins the bug: the model can call offer_quick_replies correctly via
+    function calling and *also* write the literal call syntax
+    ("offer_quick_replies(options=[...])") into its reply text - this is
+    the scenario (conversational style hearing, which is what triggers
+    offer_quick_replies) where that leak was first observed.
+    """
+    session_id = "integration-test-no-photo-scenario"
+    agent._SESSIONS.pop(session_id, None)
+
+    turns = [agent.run_turn(session_id, "友人の結婚祝いを探しています。予算は2万円くらいです")]
+    turns.append(agent.run_turn(session_id, "写真はないので、会話で教えます"))
+    turns.append(agent.run_turn(session_id, "ゴールド系が好きだと思います。存在感のあるものが好みです"))
+
+    _assert_no_leaked_tool_call_syntax(turns)
 
     agent._SESSIONS.pop(session_id, None)

@@ -72,6 +72,8 @@ _HANDLERS = {
     ),
 }
 
+TOOL_NAMES = [module.NAME for module in _MODULES]
+
 FUNCTION_DECLARATIONS = [
     types.FunctionDeclaration(
         name=module.NAME,

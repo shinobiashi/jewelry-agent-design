@@ -8,6 +8,9 @@ from . import (
     offer_quick_replies as _offer_quick_replies,
 )
 from . import (
+    present_products as _present_products,
+)
+from . import (
     save_style_profile as _save_style_profile,
 )
 from . import (
@@ -28,6 +31,7 @@ _MODULES = [
     _lookup_gift_symbolism,
     _save_style_profile,
     _search_products,
+    _present_products,
     _show_3d_model,
     _suggest_upsell,
     _offer_quick_replies,
@@ -49,6 +53,10 @@ _HANDLERS = {
     _search_products.NAME: (
         _search_products.SearchProductsInput,
         _search_products.search_products,
+    ),
+    _present_products.NAME: (
+        _present_products.PresentProductsInput,
+        _present_products.present_products,
     ),
     _show_3d_model.NAME: (
         _show_3d_model.ShowThreeDModelInput,

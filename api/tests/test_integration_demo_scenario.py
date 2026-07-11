@@ -1,4 +1,5 @@
 import base64
+import re
 from pathlib import Path
 
 import pytest
@@ -16,6 +17,18 @@ pytestmark = pytest.mark.skipif(
 
 def _image_base64() -> str:
     return base64.b64encode(FIXTURE_IMAGE.read_bytes()).decode()
+
+
+def _normalize_for_match(text: str) -> str:
+    return re.sub(r"[\s()（）]", "", text)
+
+
+def _price_str(card: dict) -> str:
+    # e.g. 28000 -> "28,000", matching how a price is naturally written in
+    # Japanese prose - a more robust "was this actually discussed" signal
+    # than the exact catalog name string, since the model may paraphrase a
+    # secondary/alternative product's name instead of quoting it verbatim.
+    return f"{int(card['prices']['price']):,}"
 
 
 def test_photo_hearing_scenario_never_reports_zero_search_results():
@@ -43,9 +56,9 @@ def test_photo_hearing_scenario_never_reports_zero_search_results():
     photo_style_events = [e for e in all_events if e["tool"] == "save_style_profile" and e["args"].get("source") == "photo"]
     assert photo_style_events, f"expected a save_style_profile(source=photo) call, got: {all_events}"
 
-    follow_ups = ["おすすめを見せてください", "はい、お願いします"]
+    follow_ups = ["おすすめを見せてください", "はい、お願いします", "教えてください"]
     for message in follow_ups:
-        if any(e["tool"] == "search_products" for e in all_events):
+        if any(e["tool"] == "present_products" for e in all_events):
             break
         turn = agent.run_turn(session_id, message)
         turns.append(turn)
@@ -71,5 +84,28 @@ def test_photo_hearing_scenario_never_reports_zero_search_results():
     for turn in turns:
         for forbidden in forbidden_phrases:
             assert forbidden not in turn["reply"], f"reply incorrectly claims out-of-stock: {turn['reply']!r}"
+
+    present_events = [e for e in all_events if e["tool"] == "present_products"]
+    assert present_events, f"expected a present_products call to finalize the proposal, got tool calls: {[e['tool'] for e in all_events]}"
+
+    # Regression: product_cards used to be the raw search_products results
+    # (up to 3 items), so a card could show a product the reply text never
+    # actually mentioned (e.g. the February amethyst pendant tagging along
+    # with the ruby pendant). product_cards now come from present_products,
+    # so every card must be traceable to a product name in that same turn's
+    # reply text.
+    turns_with_cards = [t for t in turns if t.get("product_cards")]
+    assert turns_with_cards, "expected at least one turn to carry product_cards"
+
+    for turn in turns_with_cards:
+        normalized_reply = _normalize_for_match(turn["reply"])
+        for card in turn["product_cards"]:
+            normalized_name = _normalize_for_match(card["name"])
+            mentioned_by_name = normalized_name in normalized_reply
+            mentioned_by_price = _price_str(card) in turn["reply"]
+            assert mentioned_by_name or mentioned_by_price, (
+                f"product card {card['id']} ({card['name']!r}, ¥{_price_str(card)}) is not mentioned "
+                f"(by name or price) in the reply text it was returned alongside: {turn['reply']!r}"
+            )
 
     agent._SESSIONS.pop(session_id, None)

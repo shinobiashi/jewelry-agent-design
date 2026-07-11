@@ -10,7 +10,7 @@ from tools import TOOLS, call_tool
 
 SYSTEM_INSTRUCTION = (Path(__file__).resolve().parent / "prompts" / "system.md").read_text(encoding="utf-8")
 
-MAX_TOOL_ROUNDS = 5
+MAX_TOOL_ROUNDS = 8
 
 
 class SessionState:
@@ -66,8 +66,11 @@ def _extract_quick_replies(tool_events: list[dict]) -> list[str] | None:
 
 
 def _extract_product_cards(tool_events: list[dict]) -> list[dict] | None:
+    # present_products (not the raw search_products results) is the source
+    # of truth for cards, so the UI never shows an item the reply text
+    # doesn't actually mention.
     for event in reversed(tool_events):
-        if event["tool"] == "search_products":
+        if event["tool"] == "present_products":
             return event["result"].get("products")
     return None
 
@@ -87,7 +90,13 @@ def run_turn(session_id: str, message: str, image_base64: str | None = None) -> 
     session.history.append(types.Content(role="user", parts=_build_user_parts(message, image_base64)))
 
     tool_events: list[dict] = []
-    reply_text = ""
+    # Gemini sometimes writes the substantive reply in the same turn as a
+    # function call (e.g. it narrates the proposal, then calls
+    # present_products to sync the UI cards, all in one message). Collect
+    # text from every round rather than only the final tool-call-free one,
+    # or that narration is silently dropped and only a short trailing
+    # follow-up survives as the reply.
+    reply_segments: list[str] = []
 
     try:
         for _ in range(MAX_TOOL_ROUNDS):
@@ -102,10 +111,13 @@ def run_turn(session_id: str, message: str, image_base64: str | None = None) -> 
             candidate = response.candidates[0]
             session.history.append(candidate.content)
 
+            segment = response.text or ""
+            if segment:
+                reply_segments.append(segment)
+
             function_calls = [part.function_call for part in candidate.content.parts if part.function_call]
 
             if not function_calls:
-                reply_text = response.text or ""
                 break
 
             function_response_parts = []
@@ -125,12 +137,15 @@ def run_turn(session_id: str, message: str, image_base64: str | None = None) -> 
 
             session.history.append(types.Content(role="user", parts=function_response_parts))
         else:
-            reply_text = "申し訳ございません、うまく応答をまとめられませんでした。もう一度お伝えいただけますか?"
+            if not reply_segments:
+                reply_segments.append("申し訳ございません、うまく応答をまとめられませんでした。もう一度お伝えいただけますか?")
     except Exception:
         # Roll back to before this turn so a retry doesn't send a corrupted
         # history (an unanswered user turn followed by another user turn).
         del session.history[history_checkpoint:]
         raise
+
+    reply_text = "\n\n".join(reply_segments)
 
     return {
         "reply": reply_text,

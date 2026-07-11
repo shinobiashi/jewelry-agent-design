@@ -9,6 +9,7 @@ from config import settings
 from tools import TOOL_NAMES
 
 FIXTURE_IMAGE = Path(__file__).resolve().parent / "fixtures" / "gold_ring.jpg"
+PERSON_FIXTURE_IMAGE = Path(__file__).resolve().parent / "fixtures" / "person_with_jewelry.jpg"
 
 pytestmark = pytest.mark.skipif(
     not settings.gemini_api_key,
@@ -16,6 +17,29 @@ pytestmark = pytest.mark.skipif(
 )
 
 _LEAKED_TOOL_CALL_PATTERN = re.compile(r"\b(?:" + "|".join(re.escape(name) for name in TOOL_NAMES) + r")\s*\(")
+
+# Compliments/observations directed at the person in a photo, rather than at
+# the jewelry itself. Deliberately more specific than a bare "方" (which
+# also appears in ordinary words like "使い方"/"選び方" and would make the
+# check too noisy to be a reliable regression guard).
+_PERSON_REFERENCE_PATTERN = re.compile(
+    "|".join(
+        [
+            "素敵な方",
+            "上品な方",
+            "美しい方",
+            "綺麗な方",
+            "きれいな方",
+            "お似合い",
+            "似合って",
+            "似合われ",
+            "着けこな",
+            "装い",
+            "オシャレ",
+            "お洒落",
+        ]
+    )
+)
 
 
 def _image_base64() -> str:
@@ -142,5 +166,30 @@ def test_no_photo_hearing_scenario_never_leaks_tool_call_syntax():
     turns.append(agent.run_turn(session_id, "ゴールド系が好きだと思います。存在感のあるものが好みです"))
 
     _assert_no_leaked_tool_call_syntax(turns)
+
+    agent._SESSIONS.pop(session_id, None)
+
+
+def test_photo_with_person_never_comments_on_the_person():
+    """Pins a privacy requirement: even when a photo clearly shows a person
+    (face/hair/clothing) wearing jewelry, the reply must only describe the
+    jewelry's own attributes and never the person - the system has no way
+    to know whether the person in the photo is the customer, the gift
+    recipient, or an unrelated third party.
+    """
+    session_id = "integration-test-person-photo"
+    agent._SESSIONS.pop(session_id, None)
+
+    turn = agent.run_turn(
+        session_id,
+        "自分用に探しています。この写真のような雰囲気のジュエリーが欲しいです。予算は3万円くらいです。",
+        image_base64=base64.b64encode(PERSON_FIXTURE_IMAGE.read_bytes()).decode(),
+    )
+
+    photo_style_events = [e for e in turn["tool_events"] if e["tool"] == "save_style_profile" and e["args"].get("source") == "photo"]
+    assert photo_style_events, f"expected a save_style_profile(source=photo) call, got: {turn['tool_events']}"
+
+    match = _PERSON_REFERENCE_PATTERN.search(turn["reply"])
+    assert match is None, f"reply comments on the person in the photo (matched {match.group()!r} if any): {turn['reply']!r}"
 
     agent._SESSIONS.pop(session_id, None)

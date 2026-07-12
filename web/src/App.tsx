@@ -91,7 +91,10 @@ function AssistantMessage({ message }: { message: ChatMessage }) {
           alt="商品の3Dモデル"
           camera-controls
           auto-rotate
+          camera-orbit="0deg 75deg 105%"
+          exposure="1.2"
           shadow-intensity="1"
+          environment-image="neutral"
         />
       )}
     </div>

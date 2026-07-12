@@ -6,7 +6,9 @@ type ModelViewerAttributes = DetailedHTMLProps<HTMLAttributes<HTMLElement>, HTML
   poster?: string
   'camera-controls'?: boolean
   'auto-rotate'?: boolean
+  'camera-orbit'?: string
   'shadow-intensity'?: string | number
+  'environment-image'?: string
   exposure?: string | number
   ar?: boolean
 }

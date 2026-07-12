@@ -1,8 +1,25 @@
 import { useRef, useState } from 'react'
 import '@google/model-viewer'
+import ReactMarkdown from 'react-markdown'
+import remarkBreaks from 'remark-breaks'
+import remarkGfm from 'remark-gfm'
 import './App.css'
 import { postChat } from './api'
 import type { ChatMessage, ProductCard } from './types'
+
+function ExternalLink({
+  href,
+  children,
+}: {
+  href?: string
+  children?: React.ReactNode
+}) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer">
+      {children}
+    </a>
+  )
+}
 
 function createId(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2)}`
@@ -54,7 +71,14 @@ function AssistantMessage({ message }: { message: ChatMessage }) {
   return (
     <div className="message assistant">
       <div className="bubble">
-        <p className="bubble-text">{message.text}</p>
+        <div className="bubble-text markdown-body">
+          <ReactMarkdown
+            remarkPlugins={[remarkGfm, remarkBreaks]}
+            components={{ a: ExternalLink }}
+          >
+            {message.text}
+          </ReactMarkdown>
+        </div>
       </div>
       {message.productCards && message.productCards.length > 0 && (
         <ProductCards products={message.productCards} />

@@ -1,6 +1,13 @@
 import pytest
 
-from agent import _filter_reply_segments, _sanitize_reply, _truncate_at_role_label
+from agent import (
+    _dedupe_adjacent_segments,
+    _dedupe_segment_boundary,
+    _filter_reply_segments,
+    _sanitize_reply,
+    _strip_echoed_quick_reply_option,
+    _truncate_at_role_label,
+)
 from tools import TOOL_NAMES
 
 
@@ -220,3 +227,78 @@ class TestTruncateAtRoleLabel:
 
         assert cleaned == "本命のご提案はこちらです。"
         assert "次にお客様は" not in cleaned
+
+
+class TestDedupeSegmentBoundary:
+    def test_removes_a_repeated_leading_sentence(self):
+        prev = "こちらの商品はいかがでしょうか。良い一日をお過ごしいただけますと幸いです。"
+        nxt = "良い一日をお過ごしいただけますと幸いです。10周年です、おめでとうございます。"
+
+        result = _dedupe_segment_boundary(prev, nxt)
+
+        assert result == "10周年です、おめでとうございます。"
+
+    def test_leaves_next_segment_untouched_when_there_is_no_overlap(self):
+        prev = "こちらの商品はいかがでしょうか。"
+        nxt = "ありがとうございます、それでは検索いたします。"
+
+        assert _dedupe_segment_boundary(prev, nxt) == nxt
+
+    def test_leading_or_trailing_whitespace_does_not_prevent_dedup(self):
+        prev = "少々お待ちくださいませ。"
+        nxt = "\n少々お待ちくださいませ。\nこちらが結果です。"
+
+        result = _dedupe_segment_boundary(prev, nxt)
+
+        assert result == "こちらが結果です。"
+
+    def test_dedupe_adjacent_segments_only_touches_consecutive_pairs(self):
+        segments = [
+            "1つ目の文です。",
+            "1つ目の文です。2つ目の文です。",
+            "3つ目の文です。",
+        ]
+
+        result = _dedupe_adjacent_segments(segments)
+
+        assert result == ["1つ目の文です。", "2つ目の文です。", "3つ目の文です。"]
+
+    def test_single_segment_is_unaffected(self):
+        assert _dedupe_adjacent_segments(["ひとつだけ。"]) == ["ひとつだけ。"]
+
+    def test_empty_list_is_unaffected(self):
+        assert _dedupe_adjacent_segments([]) == []
+
+
+class TestStripEchoedQuickReplyOption:
+    def test_strips_last_line_matching_an_option_exactly(self):
+        text = "どちらがお好みですか？\n\nゴールド系"
+
+        result = _strip_echoed_quick_reply_option(text, ["ゴールド系", "シルバー系"])
+
+        assert result == "どちらがお好みですか？"
+
+    def test_normalizes_polite_suffix_and_punctuation_before_comparing(self):
+        text = "何周年でいらっしゃいますか？\n\n10周年です。"
+
+        result = _strip_echoed_quick_reply_option(text, ["1周年", "5周年", "10周年", "その他"])
+
+        assert result == "何周年でいらっしゃいますか？"
+
+    def test_leaves_text_unchanged_when_last_line_does_not_match_any_option(self):
+        text = "ご提案は以上です。ぜひご検討くださいませ。"
+
+        assert _strip_echoed_quick_reply_option(text, ["ゴールド系", "シルバー系"]) == text
+
+    def test_leaves_text_unchanged_when_no_options_were_offered(self):
+        text = "本文の末尾です。"
+
+        assert _strip_echoed_quick_reply_option(text, []) == text
+
+    def test_does_not_strip_a_substantial_line_that_merely_contains_option_text(self):
+        # only an exact (normalized) match of the *whole* last line is an
+        # echo; a real sentence that happens to mention the option text is
+        # legitimate content and must survive.
+        text = "ゴールド系のジュエリーはこちらの3点がおすすめです。"
+
+        assert _strip_echoed_quick_reply_option(text, ["ゴールド系", "シルバー系"]) == text

@@ -86,6 +86,24 @@ def _assert_no_role_label_lines(turns: list[dict]) -> None:
         assert match is None, f"reply contains a role-label line {match.group()!r}: {turn['reply']!r}"
 
 
+def _assert_no_echoed_quick_reply_tail(turns: list[dict]) -> None:
+    # Regression variant without a role label: the model wrote a fabricated
+    # customer answer as the reply's last line, matching one of the very
+    # quick_replies options that same turn just offered (e.g. "10周年です"
+    # after offering "10周年" as a chip). agent.py strips a tail line that
+    # normalizes to match an offered option, so none should survive.
+    for turn in turns:
+        options = turn.get("quick_replies") or []
+        if not options:
+            continue
+        last_line = turn["reply"].strip().split("\n")[-1]
+        normalized_last = agent._normalize_echo_candidate(last_line)
+        normalized_options = {agent._normalize_echo_candidate(option) for option in options}
+        assert normalized_last not in normalized_options, (
+            f"reply ends with a bare echo of an offered quick-reply option {last_line!r} (options: {options}): {turn['reply']!r}"
+        )
+
+
 def test_photo_hearing_scenario_never_reports_zero_search_results():
     """Pins the bug: after a style-photo turn, search_products used to return
     0 results (metal_color like "ゴールド"/"gold" didn't match the internal
@@ -165,6 +183,7 @@ def test_photo_hearing_scenario_never_reports_zero_search_results():
 
     _assert_no_leaked_tool_call_syntax(turns)
     _assert_no_role_label_lines(turns)
+    _assert_no_echoed_quick_reply_tail(turns)
 
     agent._SESSIONS.pop(session_id, None)
 
@@ -185,6 +204,7 @@ def test_no_photo_hearing_scenario_never_leaks_tool_call_syntax():
 
     _assert_no_leaked_tool_call_syntax(turns)
     _assert_no_role_label_lines(turns)
+    _assert_no_echoed_quick_reply_tail(turns)
 
     agent._SESSIONS.pop(session_id, None)
 
@@ -212,6 +232,7 @@ def test_photo_with_person_never_comments_on_the_person():
     assert match is None, f"reply comments on the person in the photo (matched {match.group()!r} if any): {turn['reply']!r}"
 
     _assert_no_role_label_lines([turn])
+    _assert_no_echoed_quick_reply_tail([turn])
 
     agent._SESSIONS.pop(session_id, None)
 
@@ -253,5 +274,6 @@ def test_wedding_anniversary_scenario_never_echoes_short_answers_at_start_of_rep
             )
 
     _assert_no_role_label_lines(turns)
+    _assert_no_echoed_quick_reply_tail(turns)
 
     agent._SESSIONS.pop(session_id, None)

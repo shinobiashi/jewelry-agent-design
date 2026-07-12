@@ -29,6 +29,10 @@ def _fake_response(text: str = "", function_calls: list | None = None):
     return SimpleNamespace(candidates=[candidate], text=text)
 
 
+def _fake_function_call(name: str, args: dict | None = None):
+    return SimpleNamespace(name=name, args=args or {})
+
+
 class TestExtractRetryDelaySeconds:
     def test_parses_retry_info_seconds(self):
         exc = _rate_limit_error(retry_delay_seconds=18.5)
@@ -181,4 +185,87 @@ class TestRunTurnRateLimitHandling:
 
         assert first["reply"] == agent.RATE_LIMIT_REPLY
         assert second["reply"] == "次のターンは成功しました"
+        agent._SESSIONS.pop(session_id, None)
+
+
+class TestUiSyncOnlyRoundStopsTheLoop:
+    """Pins the structural fix: offer_quick_replies/present_products/
+    show_3d_model exist only to sync the UI, so the model never needs to
+    see their function response and generate more text. Asking for another
+    round anyway was the source of the model hallucinating the rest of the
+    conversation - a data tool (set_customer_context etc.) genuinely needs
+    that follow-up round, so it must still get one.
+    """
+
+    def test_stops_after_a_ui_sync_only_round_once_there_is_real_text(self, monkeypatch):
+        session_id = "loop-test-ui-sync-stop"
+        agent._SESSIONS.pop(session_id, None)
+        client = MagicMock()
+        client.models.generate_content.return_value = _fake_response(
+            text="こちらが本命のご提案です。",
+            function_calls=[_fake_function_call("offer_quick_replies", {"options": ["ゴールド系", "シルバー系"]})],
+        )
+        monkeypatch.setattr(agent, "get_client", lambda: client)
+
+        result = agent.run_turn(session_id, "テスト")
+
+        assert client.models.generate_content.call_count == 1
+        assert result["reply"] == "こちらが本命のご提案です。"
+        assert result["quick_replies"] == ["ゴールド系", "シルバー系"]
+        agent._SESSIONS.pop(session_id, None)
+
+    def test_continues_the_loop_when_a_data_tool_is_also_called(self, monkeypatch):
+        session_id = "loop-test-data-tool-continues"
+        agent._SESSIONS.pop(session_id, None)
+        client = MagicMock()
+        client.models.generate_content.side_effect = [
+            _fake_response(
+                text="",
+                function_calls=[_fake_function_call("set_customer_context", {"occasion": "gift_partner", "budget_max_jpy": 30000})],
+            ),
+            _fake_response(text="承知いたしました。ご提案いたします。"),
+        ]
+        monkeypatch.setattr(agent, "get_client", lambda: client)
+
+        result = agent.run_turn(session_id, "テスト")
+
+        assert client.models.generate_content.call_count == 2
+        assert result["reply"] == "承知いたしました。ご提案いたします。"
+        agent._SESSIONS.pop(session_id, None)
+
+    def test_continues_the_loop_when_a_ui_sync_tool_is_called_before_any_text(self, monkeypatch):
+        # if offer_quick_replies is called with nothing written yet this
+        # turn, there is no reply to show the customer - must not stop.
+        session_id = "loop-test-ui-sync-no-text-yet"
+        agent._SESSIONS.pop(session_id, None)
+        client = MagicMock()
+        client.models.generate_content.side_effect = [
+            _fake_response(text="", function_calls=[_fake_function_call("offer_quick_replies", {"options": ["A", "B"]})]),
+            _fake_response(text="こちらが本命のご提案です。"),
+        ]
+        monkeypatch.setattr(agent, "get_client", lambda: client)
+
+        result = agent.run_turn(session_id, "テスト")
+
+        assert client.models.generate_content.call_count == 2
+        assert result["reply"] == "こちらが本命のご提案です。"
+        agent._SESSIONS.pop(session_id, None)
+
+    def test_stops_after_ui_sync_only_round_even_when_multiple_ui_sync_tools_called_together(self, monkeypatch):
+        session_id = "loop-test-multiple-ui-sync-tools"
+        agent._SESSIONS.pop(session_id, None)
+        client = MagicMock()
+        client.models.generate_content.return_value = _fake_response(
+            text="こちらのペンダントの3Dモデルをご覧ください。",
+            function_calls=[
+                _fake_function_call("show_3d_model", {"product_id": 2}),
+                _fake_function_call("offer_quick_replies", {"options": ["気に入った", "他も見たい"]}),
+            ],
+        )
+        monkeypatch.setattr(agent, "get_client", lambda: client)
+
+        result = agent.run_turn(session_id, "テスト")
+
+        assert client.models.generate_content.call_count == 1
+        assert result["reply"] == "こちらのペンダントの3Dモデルをご覧ください。"
         agent._SESSIONS.pop(session_id, None)

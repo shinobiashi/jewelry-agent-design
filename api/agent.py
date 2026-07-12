@@ -134,6 +134,46 @@ def _sanitize_reply(text: str) -> str:
     return cleaned.strip()
 
 
+# Safety net: even without a role label, the model can append a fabricated
+# customer answer as the reply's last line - and that fabricated answer
+# tends to match one of the very quick_replies options just offered (e.g.
+# "10周年です" after offering "10周年" as a chip). Trim it off when the last
+# line, once normalized, matches an offered option. Politeness suffixes
+# ("です"/"でした"/"ですね") and trailing punctuation are normalized away
+# first so "10周年" and "10周年です。" compare equal.
+_POLITE_SUFFIX_PATTERN = re.compile(r"(です|でした|ですね)$")
+_TRAILING_PUNCTUATION_PATTERN = re.compile(r"[。！？]+$")
+
+
+def _normalize_echo_candidate(text: str) -> str:
+    normalized = text.strip()
+    normalized = _TRAILING_PUNCTUATION_PATTERN.sub("", normalized)
+    normalized = _POLITE_SUFFIX_PATTERN.sub("", normalized)
+    normalized = _TRAILING_PUNCTUATION_PATTERN.sub("", normalized)
+    return normalized.strip()
+
+
+def _strip_echoed_quick_reply_option(text: str, quick_reply_options: list[str]) -> str:
+    if not quick_reply_options:
+        return text
+
+    lines = text.split("\n")
+    while lines and not lines[-1].strip():
+        lines.pop()
+    if not lines:
+        return text
+
+    normalized_options = {_normalize_echo_candidate(option) for option in quick_reply_options}
+    normalized_last_line = _normalize_echo_candidate(lines[-1])
+    if not normalized_last_line or normalized_last_line not in normalized_options:
+        return text
+
+    lines.pop()
+    while lines and not lines[-1].strip():
+        lines.pop()
+    return "\n".join(lines)
+
+
 # Safety net: a round that only calls a record/lookup tool (e.g.
 # set_customer_context) can also carry a short throwaway text segment where
 # the model echoes back the customer's answer as a label ("10周年", "会話で
@@ -161,6 +201,60 @@ def _filter_reply_segments(segments: list[str]) -> list[str]:
 
     *earlier, last = segments
     return [*(s for s in earlier if _is_substantial_segment(s)), last]
+
+
+# Safety net: when a follow-up round does happen (a data tool forced it, or
+# the UI-sync-only break above doesn't apply), the model has been observed
+# repeating its own previous sentence verbatim before drifting into new
+# (and sometimes hallucinated) content. Trim that repeated lead-in off the
+# next segment before joining, using the previous segment's last sentence
+# as the thing to look for.
+_SENTENCE_SPLIT_PATTERN = re.compile(r"(?<=[。！？])")
+
+
+def _last_sentence(text: str) -> str:
+    stripped = text.strip()
+    if not stripped:
+        return ""
+    parts = [p for p in _SENTENCE_SPLIT_PATTERN.split(stripped) if p.strip()]
+    return parts[-1].strip() if parts else stripped
+
+
+def _dedupe_segment_boundary(prev: str, nxt: str) -> str:
+    last_sentence = _last_sentence(prev)
+    stripped_next = nxt.lstrip()
+    if last_sentence and stripped_next.startswith(last_sentence):
+        return stripped_next[len(last_sentence) :].lstrip()
+    return nxt
+
+
+def _dedupe_adjacent_segments(segments: list[str]) -> list[str]:
+    if len(segments) <= 1:
+        return segments
+
+    deduped = [segments[0]]
+    for segment in segments[1:]:
+        deduped.append(_dedupe_segment_boundary(deduped[-1], segment))
+    return deduped
+
+
+# Structural fix: offer_quick_replies/present_products/show_3d_model exist
+# only to sync the UI (chips/cards/3D viewer) - the model never needs to see
+# their function response and write more text. Asking for another
+# generation round after one anyway is exactly where the model has been
+# observed drifting into hallucinating the rest of the conversation
+# (repeating its own last sentence, then fabricating the customer's next
+# reply). If every tool called this round is one of these AND the model
+# already has real reply text, stop after this round instead of looping.
+# A round that also calls a data tool (set_customer_context,
+# lookup_gift_symbolism, save_style_profile, search_products,
+# suggest_upsell) still needs a follow-up round to act on that result, so
+# the loop continues as before.
+_UI_SYNC_ONLY_TOOLS = {"offer_quick_replies", "present_products", "show_3d_model"}
+
+
+def _is_ui_sync_only_round(called_tool_names: set[str]) -> bool:
+    return bool(called_tool_names) and called_tool_names <= _UI_SYNC_ONLY_TOOLS
 
 
 class SessionState:
@@ -296,6 +390,10 @@ def run_turn(session_id: str, message: str, image_base64: str | None = None) -> 
                 function_response_parts.append(types.Part.from_function_response(name=fc.name, response=result))
 
             session.history.append(types.Content(role="user", parts=function_response_parts))
+
+            called_tool_names = {fc.name for fc in function_calls}
+            if _is_ui_sync_only_round(called_tool_names) and any(_is_substantial_segment(s) for s in reply_segments):
+                break
         else:
             if not reply_segments:
                 reply_segments.append("申し訳ございません、うまく応答をまとめられませんでした。もう一度お伝えいただけますか?")
@@ -318,12 +416,15 @@ def run_turn(session_id: str, message: str, image_base64: str | None = None) -> 
         del session.history[history_checkpoint:]
         raise
 
-    reply_text = _sanitize_reply("\n\n".join(_filter_reply_segments(reply_segments)))
+    segments = _filter_reply_segments(_dedupe_adjacent_segments(reply_segments))
+    reply_text = _sanitize_reply("\n\n".join(segments))
+    quick_replies = _extract_quick_replies(tool_events)
+    reply_text = _strip_echoed_quick_reply_option(reply_text, quick_replies or [])
 
     return {
         "reply": reply_text,
         "tool_events": tool_events,
-        "quick_replies": _extract_quick_replies(tool_events),
+        "quick_replies": quick_replies,
         "product_cards": _extract_product_cards(tool_events),
         "model_url": _extract_model_url(tool_events),
     }

@@ -302,3 +302,16 @@ class TestStripEchoedQuickReplyOption:
         text = "ゴールド系のジュエリーはこちらの3点がおすすめです。"
 
         assert _strip_echoed_quick_reply_option(text, ["ゴールド系", "シルバー系"]) == text
+
+
+def test_bold_adjacent_to_cjk_punctuation_survives_sanitization():
+    # regression: "**「ギフトラッピング」**" (a **bold** span immediately
+    # flanked by full-width CJK brackets 「」) failed to render as bold in
+    # the browser - a known CommonMark emphasis-flanking-rule/CJK-punctuation
+    # interaction, fixed on the frontend via the remark-cjk-friendly plugin.
+    # This pins that _sanitize_reply itself never touches the raw
+    # "**"/punctuation sequence en route, since the frontend fix has nothing
+    # to work with if the API mangled it first.
+    text = "ご希望でしたら、お掛けする**「ギフトラッピング」**（税込¥800）も承っております。ぜひご検討くださいませ。"
+
+    assert _sanitize_reply(text) == text

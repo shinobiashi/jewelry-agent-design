@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import '@google/model-viewer'
 import ReactMarkdown from 'react-markdown'
 import remarkBreaks from 'remark-breaks'
+import remarkCjkFriendly from 'remark-cjk-friendly'
 import remarkGfm from 'remark-gfm'
 import './App.css'
 import { postChat } from './api'
@@ -73,7 +74,7 @@ function AssistantMessage({ message }: { message: ChatMessage }) {
       <div className="bubble">
         <div className="bubble-text markdown-body">
           <ReactMarkdown
-            remarkPlugins={[remarkGfm, remarkBreaks]}
+            remarkPlugins={[remarkGfm, remarkCjkFriendly, remarkBreaks]}
             components={{ a: ExternalLink }}
           >
             {message.text}

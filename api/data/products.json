@@ -21,14 +21,17 @@
     },
     "images": [
       {
-        "id": 101,
-        "src": "https://example.com/wp-content/uploads/snake-pendant.jpg",
-        "thumbnail": "https://example.com/wp-content/uploads/snake-pendant-thumb.jpg",
-        "name": "スネークペンダント プラチナ×エメラルド",
+        "src": "/images/products/snake-pendant-platinum-emerald.png",
         "alt": "スネークペンダント プラチナ×エメラルド"
       }
     ],
-    "categories": [{ "id": 1, "name": "ネックレス", "slug": "necklace" }],
+    "categories": [
+      {
+        "id": 1,
+        "name": "ネックレス",
+        "slug": "necklace"
+      }
+    ],
     "is_purchasable": true,
     "is_in_stock": true,
     "glb_url": "https://example.com/models/snake-pendant.glb",
@@ -60,14 +63,17 @@
     },
     "images": [
       {
-        "id": 102,
-        "src": "https://example.com/wp-content/uploads/ruby-pendant.jpg",
-        "thumbnail": "https://example.com/wp-content/uploads/ruby-pendant-thumb.jpg",
-        "name": "誕生石ペンダント ルビー(7月)",
+        "src": "/images/products/birthstone-pendant-ruby.png",
         "alt": "誕生石ペンダント ルビー(7月)"
       }
     ],
-    "categories": [{ "id": 1, "name": "ネックレス", "slug": "necklace" }],
+    "categories": [
+      {
+        "id": 1,
+        "name": "ネックレス",
+        "slug": "necklace"
+      }
+    ],
     "is_purchasable": true,
     "is_in_stock": true,
     "glb_url": "https://example.com/models/ruby-pendant.glb",
@@ -99,14 +105,17 @@
     },
     "images": [
       {
-        "id": 103,
-        "src": "https://example.com/wp-content/uploads/sapphire-pendant.jpg",
-        "thumbnail": "https://example.com/wp-content/uploads/sapphire-pendant-thumb.jpg",
-        "name": "誕生石ペンダント サファイア(9月)",
+        "src": "/images/products/birthstone-pendant-sapphire.png",
         "alt": "誕生石ペンダント サファイア(9月)"
       }
     ],
-    "categories": [{ "id": 1, "name": "ネックレス", "slug": "necklace" }],
+    "categories": [
+      {
+        "id": 1,
+        "name": "ネックレス",
+        "slug": "necklace"
+      }
+    ],
     "is_purchasable": true,
     "is_in_stock": true,
     "glb_url": "https://example.com/models/sapphire-pendant.glb",
@@ -138,14 +147,17 @@
     },
     "images": [
       {
-        "id": 104,
-        "src": "https://example.com/wp-content/uploads/amethyst-pendant.jpg",
-        "thumbnail": "https://example.com/wp-content/uploads/amethyst-pendant-thumb.jpg",
-        "name": "誕生石ペンダント アメジスト(2月)",
+        "src": "/images/products/birthstone-pendant-amethyst.png",
         "alt": "誕生石ペンダント アメジスト(2月)"
       }
     ],
-    "categories": [{ "id": 1, "name": "ネックレス", "slug": "necklace" }],
+    "categories": [
+      {
+        "id": 1,
+        "name": "ネックレス",
+        "slug": "necklace"
+      }
+    ],
     "is_purchasable": true,
     "is_in_stock": true,
     "glb_url": "https://example.com/models/amethyst-pendant.glb",
@@ -177,14 +189,17 @@
     },
     "images": [
       {
-        "id": 105,
-        "src": "https://example.com/wp-content/uploads/azuki-chain.jpg",
-        "thumbnail": "https://example.com/wp-content/uploads/azuki-chain-thumb.jpg",
-        "name": "K18アズキチェーン",
+        "src": "/images/products/k18-azuki-chain.png",
         "alt": "K18アズキチェーン"
       }
     ],
-    "categories": [{ "id": 2, "name": "チェーン", "slug": "chain" }],
+    "categories": [
+      {
+        "id": 2,
+        "name": "チェーン",
+        "slug": "chain"
+      }
+    ],
     "is_purchasable": true,
     "is_in_stock": true,
     "glb_url": "https://example.com/models/azuki-chain.glb",
@@ -217,14 +232,17 @@
     },
     "images": [
       {
-        "id": 106,
-        "src": "https://example.com/wp-content/uploads/venetian-chain.jpg",
-        "thumbnail": "https://example.com/wp-content/uploads/venetian-chain-thumb.jpg",
-        "name": "ベネチアンチェーン",
+        "src": "/images/products/venetian-chain.png",
         "alt": "ベネチアンチェーン"
       }
     ],
-    "categories": [{ "id": 2, "name": "チェーン", "slug": "chain" }],
+    "categories": [
+      {
+        "id": 2,
+        "name": "チェーン",
+        "slug": "chain"
+      }
+    ],
     "is_purchasable": true,
     "is_in_stock": true,
     "glb_url": "https://example.com/models/venetian-chain.glb",
@@ -257,14 +275,17 @@
     },
     "images": [
       {
-        "id": 107,
-        "src": "https://example.com/wp-content/uploads/solitaire-ring.jpg",
-        "thumbnail": "https://example.com/wp-content/uploads/solitaire-ring-thumb.jpg",
-        "name": "一粒ダイヤモンドリング プラチナ",
+        "src": "/images/products/solitaire-diamond-ring-platinum.png",
         "alt": "一粒ダイヤモンドリング プラチナ"
       }
     ],
-    "categories": [{ "id": 3, "name": "リング", "slug": "ring" }],
+    "categories": [
+      {
+        "id": 3,
+        "name": "リング",
+        "slug": "ring"
+      }
+    ],
     "is_purchasable": true,
     "is_in_stock": true,
     "glb_url": "https://example.com/models/solitaire-ring.glb",
@@ -296,14 +317,17 @@
     },
     "images": [
       {
-        "id": 108,
-        "src": "https://example.com/wp-content/uploads/heart-ring.jpg",
-        "thumbnail": "https://example.com/wp-content/uploads/heart-ring-thumb.jpg",
-        "name": "ハートモチーフ華奢リング ピンクゴールド",
+        "src": "/images/products/heart-ring-pinkgold.png",
         "alt": "ハートモチーフ華奢リング ピンクゴールド"
       }
     ],
-    "categories": [{ "id": 3, "name": "リング", "slug": "ring" }],
+    "categories": [
+      {
+        "id": 3,
+        "name": "リング",
+        "slug": "ring"
+      }
+    ],
     "is_purchasable": true,
     "is_in_stock": true,
     "glb_url": "https://example.com/models/heart-ring.glb",
@@ -335,14 +359,17 @@
     },
     "images": [
       {
-        "id": 109,
-        "src": "https://example.com/wp-content/uploads/pearl-earrings.jpg",
-        "thumbnail": "https://example.com/wp-content/uploads/pearl-earrings-thumb.jpg",
-        "name": "パールピアス イエローゴールド",
+        "src": "/images/products/pearl-earrings-yellowgold.png",
         "alt": "パールピアス イエローゴールド"
       }
     ],
-    "categories": [{ "id": 4, "name": "ピアス", "slug": "earring" }],
+    "categories": [
+      {
+        "id": 4,
+        "name": "ピアス",
+        "slug": "earring"
+      }
+    ],
     "is_purchasable": true,
     "is_in_stock": true,
     "glb_url": "https://example.com/models/pearl-earrings.glb",
@@ -374,14 +401,17 @@
     },
     "images": [
       {
-        "id": 110,
-        "src": "https://example.com/wp-content/uploads/gift-wrapping.jpg",
-        "thumbnail": "https://example.com/wp-content/uploads/gift-wrapping-thumb.jpg",
-        "name": "ギフトラッピング",
+        "src": "/images/products/gift-wrapping.png",
         "alt": "ギフトラッピング"
       }
     ],
-    "categories": [{ "id": 5, "name": "ギフト", "slug": "gift_wrapping" }],
+    "categories": [
+      {
+        "id": 5,
+        "name": "ギフト",
+        "slug": "gift_wrapping"
+      }
+    ],
     "is_purchasable": true,
     "is_in_stock": true,
     "glb_url": null,

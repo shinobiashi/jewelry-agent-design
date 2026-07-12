@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import '@google/model-viewer'
 import ReactMarkdown from 'react-markdown'
 import remarkBreaks from 'remark-breaks'
@@ -26,6 +26,8 @@ function createId(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2)}`
 }
 
+const NEAR_BOTTOM_THRESHOLD = 150
+
 function formatPrice(product: ProductCard): string {
   const amount = Number.parseInt(product.prices.price, 10)
   return `${product.prices.currency_symbol}${amount.toLocaleString('ja-JP')}`
@@ -43,7 +45,13 @@ function fileToBase64(file: File): Promise<string> {
   })
 }
 
-function ProductCards({ products }: { products: ProductCard[] }) {
+function ProductCards({
+  products,
+  onImageLoad,
+}: {
+  products: ProductCard[]
+  onImageLoad: () => void
+}) {
   return (
     <div className="product-cards">
       {products.map((product) => (
@@ -53,6 +61,7 @@ function ProductCards({ products }: { products: ProductCard[] }) {
               className="product-card-image"
               src={product.images[0].src}
               alt={product.images[0].alt}
+              onLoad={onImageLoad}
               onError={(e) => {
                 e.currentTarget.style.display = 'none'
               }}
@@ -68,7 +77,22 @@ function ProductCards({ products }: { products: ProductCard[] }) {
   )
 }
 
-function AssistantMessage({ message }: { message: ChatMessage }) {
+function AssistantMessage({
+  message,
+  onContentLoaded,
+}: {
+  message: ChatMessage
+  onContentLoaded: () => void
+}) {
+  const modelRef = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    const el = modelRef.current
+    if (!el) return
+    el.addEventListener('load', onContentLoaded)
+    return () => el.removeEventListener('load', onContentLoaded)
+  }, [message.modelUrl, onContentLoaded])
+
   return (
     <div className="message assistant">
       <div className="bubble">
@@ -82,10 +106,11 @@ function AssistantMessage({ message }: { message: ChatMessage }) {
         </div>
       </div>
       {message.productCards && message.productCards.length > 0 && (
-        <ProductCards products={message.productCards} />
+        <ProductCards products={message.productCards} onImageLoad={onContentLoaded} />
       )}
       {message.modelUrl && (
         <model-viewer
+          ref={modelRef}
           className="model-viewer"
           src={message.modelUrl}
           alt="商品の3Dモデル"
@@ -116,6 +141,39 @@ export default function App() {
   )
   const [isSending, setIsSending] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const messagesContainerRef = useRef<HTMLDivElement>(null)
+  const bottomAnchorRef = useRef<HTMLDivElement>(null)
+  const isNearBottomRef = useRef(true)
+  const forceScrollRef = useRef(false)
+
+  function scrollToBottom() {
+    bottomAnchorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
+  }
+
+  function handleMessagesScroll() {
+    const el = messagesContainerRef.current
+    if (!el) return
+    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight
+    isNearBottomRef.current = distanceFromBottom <= NEAR_BOTTOM_THRESHOLD
+  }
+
+  const handleContentLoaded = useCallback(() => {
+    if (isNearBottomRef.current) {
+      scrollToBottom()
+    }
+  }, [])
+
+  useEffect(() => {
+    if (forceScrollRef.current) {
+      forceScrollRef.current = false
+      isNearBottomRef.current = true
+      scrollToBottom()
+      return
+    }
+    if (isNearBottomRef.current) {
+      scrollToBottom()
+    }
+  }, [messages, isSending])
 
   async function sendMessage(text: string) {
     const trimmed = text.trim()
@@ -123,6 +181,7 @@ export default function App() {
 
     const imageBase64 = pendingImage ? await fileToBase64(pendingImage.file) : undefined
 
+    forceScrollRef.current = true
     setMessages((prev) => [
       ...prev,
       {
@@ -183,7 +242,7 @@ export default function App() {
         <h1>ジュエリーコンシェルジュ</h1>
       </header>
 
-      <div className="chat-messages">
+      <div className="chat-messages" ref={messagesContainerRef} onScroll={handleMessagesScroll}>
         {messages.map((message) =>
           message.role === 'user' ? (
             <div className="message user" key={message.id}>
@@ -195,7 +254,7 @@ export default function App() {
               </div>
             </div>
           ) : (
-            <AssistantMessage message={message} key={message.id} />
+            <AssistantMessage message={message} onContentLoaded={handleContentLoaded} key={message.id} />
           ),
         )}
 
@@ -223,6 +282,8 @@ export default function App() {
             ))}
           </div>
         )}
+
+        <div ref={bottomAnchorRef} />
       </div>
 
       <form

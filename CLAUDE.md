@@ -18,7 +18,9 @@ DevOps × AI Agent Hackathon (Findy × Google Cloud) 提出作品。
 以下が全て定義済み:
 - 会話フロー(7ステップ: ヒアリング → 意味付け → スタイル把握 →
   提案 → 3D表示 → アップセル → ギフトループ)
-- Function Declarations 6本(JSON、Gemini API形式)
+- Function Declarations 6本(JSON、Gemini API形式)。実装では
+  UI連携用に offer_quick_replies / present_products の2本を追加し、
+  計8本(下記ディレクトリ構成参照)。追加分も設計docに1行追記済み
 - システムプロンプト全文
 - ギフトループ(受取人QR→リアクション回収)の設計とデータモデル
 
@@ -29,14 +31,14 @@ DevOps × AI Agent Hackathon (Findy × Google Cloud) 提出作品。
 | レイヤ | 技術 |
 |---|---|
 | エージェントAPI | Python 3.12 / FastAPI / google-genai SDK |
-| LLM | Gemini API (Function Calling + Vision + structured output) |
-| 商品データ | ローカルJSON(WooCommerce Store API互換スキーマ)※デモ用 |
-| フロント | React 18 + TypeScript + Vite / @google/model-viewer |
-| 3Dアセット | 既存GLB(スネークペンダント: プラチナPBR + エメラルド
-|            | KHR_materials_transmission)。gltf-transformで圧縮済みを使用 |
+| LLM | Gemini API `gemini-flash-latest`(Function Calling + Vision) |
+| 商品データ | ローカルJSON(WooCommerce Store API互換スキーマ、10点)※デモ用 |
+| フロント | React 19 + TypeScript(strict) + Vite / @google/model-viewer |
+| 3Dアセット | GLB一式(web/public/models/、スネークペンダント含む10種)。
+|            | gltf-transformで圧縮済みを使用 |
 | デプロイ | Cloud Run(API) + Cloud Run or Firebase Hosting(フロント) |
 | CI/CD | GitHub Actions(lint → test → deploy) |
-| ログ | Cloud Logging(function callトレースを構造化JSONで出力) |
+| ログ | Cloud Logging(function callトレースを構造化JSONで出力、M7で対応予定) |
 
 ## ディレクトリ構成
 
@@ -47,25 +49,35 @@ DevOps × AI Agent Hackathon (Findy × Google Cloud) 提出作品。
 ├── api/                                # FastAPI
 │   ├── main.py                         # エントリポイント
 │   ├── agent.py                        # Geminiエージェントループ
-│   ├── tools/                          # Function Calling実装(1ファイル1関数)
-│   │   ├── customer_context.py
-│   │   ├── gift_symbolism.py
-│   │   ├── style_profile.py
+│   │                                   # (_sanitize_reply は複数の安全網を
+│   │                                   #  兼ねるため削除・簡略化しないこと)
+│   ├── config.py                       # 環境変数(pydantic-settings)
+│   ├── tools/                          # Function Calling実装(1ファイル1関数、計8本)
+│   │   ├── set_customer_context.py
+│   │   ├── lookup_gift_symbolism.py
+│   │   ├── save_style_profile.py
 │   │   ├── search_products.py
+│   │   ├── present_products.py         # 設計docにない追加ツール(UI連携用)
 │   │   ├── show_3d_model.py
-│   │   └── suggest_upsell.py
+│   │   ├── suggest_upsell.py
+│   │   └── offer_quick_replies.py      # 設計docにない追加ツール(UI連携用)
 │   ├── data/
 │   │   ├── products.json               # ダミーカタログ(10点)
 │   │   └── gift_symbolism.json         # 誕生石・記念年マスタ
 │   ├── prompts/system.md               # システムプロンプト(設計docから転記)
-│   └── tests/
-├── web/                                # React チャットUI
-│   └── src/
-│       ├── components/Chat.tsx
-│       ├── components/ProductCard.tsx
-│       ├── components/ModelViewer.tsx  # GLB表示
-│       └── components/QuickReplies.tsx # 選択肢チップ
-├── gift-page/                          # ギフトストーリーページ(静的生成)
+│   └── tests/                          # ツール単体テスト + 統合テスト
+│                                        # (統合テストは RUN_INTEGRATION=1
+│                                        #  かつ GEMINI_API_KEY 設定時のみ実行。
+│                                        #  デフォルト・CIではスキップ)
+├── web/                                # React チャットUI(現状は App.tsx に集約、
+│   └── src/                            # components/ 分割は未実施)
+│       ├── App.tsx
+│       ├── api.ts
+│       └── types.ts
+│   └── public/
+│       ├── images/products/            # 商品サムネイル画像
+│       └── models/                     # GLB一式
+├── gift-page/                          # ギフトストーリーページ(静的生成、M6で対応予定)
 └── .github/workflows/
 ```
 
@@ -105,10 +117,10 @@ GCP_PROJECT_ID=
 ## マイルストーン(残り2日)
 
 ### Day 1 (7/11)
-- [ ] M1: リポジトリ初期化 + データファイル(products.json / gift_symbolism.json)
-- [ ] M2: FastAPI + Geminiエージェントループ + ツール6本(テキストのみで会話成立)
-- [ ] M3: 写真アップロード → save_style_profile(Vision)
-- [ ] M4: Reactチャット + クイックリプライ + ProductCard + 3Dビューア
+- [x] M1: リポジトリ初期化 + データファイル(products.json / gift_symbolism.json)
+- [x] M2: FastAPI + Geminiエージェントループ + ツール群(テキストのみで会話成立)
+- [x] M3: 写真アップロード → save_style_profile(Vision)
+- [x] M4: Reactチャット + クイックリプライ + ProductCard + 3Dビューア
 - [ ] M5: Cloud Runデプロイ + GitHub Actions CI/CD
 
 ### Day 2 (7/12)

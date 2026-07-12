@@ -23,6 +23,10 @@ DevOps × AI Agent Hackathon 提出用。WooCommerce 商品データ + Gemini AP
 
 ## Function Declarations (Gemini API)
 
+> 実装メモ: 下記6本に加え、UI連携用に `present_products`(商品カードをフロントに渡す)
+> と `offer_quick_replies`(選択肢チップをフロントに渡す)の2本を実装側で追加している
+> (計8本、`api/tools/`)。事実系ツールの入出力契約は変更していない。
+
 ```json
 [
   {

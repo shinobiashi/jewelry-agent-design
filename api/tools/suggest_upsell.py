@@ -50,7 +50,7 @@ def suggest_upsell(payload: SuggestUpsellInput) -> dict:
     elif payload.upsell_type == "chain_upgrade":
         chains = sorted(
             (p for p in products if p["category"] == "chain" and p["id"] != base["id"]),
-            key=lambda p: int(p["prices"]["price"]),
+            key=lambda p: (p.get("metal_color") == base.get("metal_color"), int(p["prices"]["price"])),
             reverse=True,
         )
         candidate = chains[0] if chains else None

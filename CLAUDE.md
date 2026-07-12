@@ -136,7 +136,9 @@ FRONTEND_BASE_URL=     # create_gift_page が発行する gift_url のベース�
 ### Day 2 (7/12)
 - [x] M6: ギフトストーリーページ(QR → 選定理由 + 3D + 絵文字リアクション)
 - [x] M7: Cloud Logging構造化ログ(function call・ギフトリアクションのトレース)
-- [ ] M8: デモシナリオ通し確認(下記) + 微調整
+- [x] M8: デモシナリオ通し確認(下記) + 微調整
+      (統合テスト139件 + 本番curl一気通貫 済み。詳細: docs/logs/final-check.md。
+      chain_upgradeアップセルが金属色を無視するバグを発見・修正・再デプロイ済み)
 - [ ] M9: ProtoPedia記事 + デモ動画(3分) + **昼までに一次提出**(再提出可)
 - [ ] M10: 記事磨き込み → 最終提出 23:59まで
 

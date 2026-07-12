@@ -1,0 +1,101 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+
+env:
+  PROJECT_ID: gen-lang-client-0417209902
+  REGION: asia-northeast1
+  AR_REPO: asia-northeast1-docker.pkg.dev/gen-lang-client-0417209902/jewelry-agent
+  WORKLOAD_IDENTITY_PROVIDER: projects/561001346815/locations/global/workloadIdentityPools/github-pool/providers/github-provider
+  DEPLOY_SERVICE_ACCOUNT: github-actions-deployer@gen-lang-client-0417209902.iam.gserviceaccount.com
+  # Cloud Run URLs are deterministic (service name + project number + region),
+  # so api/web can reference each other's URL without a cross-job data hop.
+  API_URL: https://jewelry-agent-api-561001346815.asia-northeast1.run.app
+  WEB_URL: https://jewelry-agent-web-561001346815.asia-northeast1.run.app
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install ".[dev]"
+      - run: ruff check .
+      - run: pytest
+        env:
+          RUN_INTEGRATION: "0"
+
+  deploy-api:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ env.WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ env.DEPLOY_SERVICE_ACCOUNT }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Build api image
+        run: gcloud builds submit api --tag "$AR_REPO/api:${{ github.sha }}" --project "$PROJECT_ID"
+
+      - name: Deploy api to Cloud Run
+        run: |
+          gcloud run deploy jewelry-agent-api \
+            --image="$AR_REPO/api:${{ github.sha }}" \
+            --project="$PROJECT_ID" \
+            --region="$REGION" \
+            --platform=managed \
+            --allow-unauthenticated \
+            --min-instances=0 \
+            --max-instances=3 \
+            --memory=512Mi \
+            --set-secrets=GEMINI_API_KEY=GEMINI_API_KEY:latest \
+            --set-env-vars="^@^CORS_ORIGINS=http://localhost:5173,$WEB_URL"
+
+  deploy-web:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ env.WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ env.DEPLOY_SERVICE_ACCOUNT }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Build web image
+        run: |
+          gcloud builds submit web \
+            --config web/cloudbuild.yaml \
+            --substitutions="_IMAGE=$AR_REPO/web:${{ github.sha }},_VITE_API_BASE_URL=$API_URL" \
+            --project "$PROJECT_ID"
+
+      - name: Deploy web to Cloud Run
+        run: |
+          gcloud run deploy jewelry-agent-web \
+            --image="$AR_REPO/web:${{ github.sha }}" \
+            --project="$PROJECT_ID" \
+            --region="$REGION" \
+            --platform=managed \
+            --allow-unauthenticated \
+            --min-instances=0 \
+            --max-instances=3 \
+            --memory=256Mi

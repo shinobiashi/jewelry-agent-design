@@ -77,6 +77,20 @@ function ProductCards({
   )
 }
 
+function GiftPageCard({ giftPage }: { giftPage: NonNullable<ChatMessage['giftPage']> }) {
+  return (
+    <div className="gift-page-share-card">
+      <img className="gift-page-share-qr" src={giftPage.qr_code_data_uri} alt="ギフトページのQRコード" />
+      <div className="gift-page-share-body">
+        <p className="gift-page-share-title">ギフトページを発行しました</p>
+        <a className="gift-page-share-link" href={giftPage.gift_url} target="_blank" rel="noopener noreferrer">
+          {giftPage.gift_url}
+        </a>
+      </div>
+    </div>
+  )
+}
+
 function AssistantMessage({
   message,
   onContentLoaded,
@@ -108,6 +122,7 @@ function AssistantMessage({
       {message.productCards && message.productCards.length > 0 && (
         <ProductCards products={message.productCards} onImageLoad={onContentLoaded} />
       )}
+      {message.giftPage && <GiftPageCard giftPage={message.giftPage} />}
       {message.modelUrl && (
         <model-viewer
           ref={modelRef}
@@ -206,6 +221,7 @@ export default function App() {
           quickReplies: response.quick_replies,
           productCards: response.product_cards,
           modelUrl: response.model_url,
+          giftPage: response.gift_page,
         },
       ])
     } catch {

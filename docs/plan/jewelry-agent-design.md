@@ -24,8 +24,16 @@ DevOps × AI Agent Hackathon 提出用。WooCommerce 商品データ + Gemini AP
 ## Function Declarations (Gemini API)
 
 > 実装メモ: 下記6本に加え、UI連携用に `present_products`(商品カードをフロントに渡す)
-> と `offer_quick_replies`(選択肢チップをフロントに渡す)の2本を実装側で追加している
-> (計8本、`api/tools/`)。事実系ツールの入出力契約は変更していない。
+> と `offer_quick_replies`(選択肢チップをフロントに渡す)、購入確定時にギフトページを
+> 生成する `create_gift_page` の3本を実装側で追加している(計9本、`api/tools/`)。
+> 事実系ツールの入出力契約は変更していない。
+>
+> `create_gift_page` は下記データモデルの `session_id, product_id, buyer_message` 案から、
+> LLMが会話文脈から直接埋められる引数(`product_id, reason_text, reason_type,
+> buyer_message`)に変更して実装している(session_id はサーバ側で保持済みのため不要)。
+> `reason_type`(`birthstone` / `anniversary` / `style_match` / `other`)は
+> ギフトページのレコードと構造化ログの両方に含め、`gift_id` を突き合わせキーとして
+> リアクションログと提案根拠を後から集計できるようにしている。
 
 ```json
 [
@@ -283,8 +291,9 @@ DevOps評価軸(つくって終わりにしない)への直接的な回答でも
         🤔 サイズが合わないかも 等) + 任意の一言メッセージ
 - 受取人にとっては「感謝を伝える」行動だが、リアクション種別が
   そのまま構造化された満足度データになる。
-- ページ生成は購入確定時に create_gift_page(session_id, product_id,
-  buyer_message) で静的生成。URLをQR化して納品書/ギフトカードに印字。
+- ページ生成は購入確定時に create_gift_page(product_id, reason_text,
+  reason_type, buyer_message) で生成(実装メモ参照)。QRコード(PNG, data URI)は
+  チャットUI上にも表示し、実運用では同じURLを納品書/ギフトカードに印字する想定。
 
 ### 2. 実利との抱き合わせ(ロードマップ)
 - 同じQRから製品保証登録・無料クリーニング・サイズ直し予約が可能。
@@ -306,21 +315,21 @@ DevOps評価軸(つくって終わりにしない)への直接的な回答でも
   突き合わせて精度検証に使う。
 
 ### データモデル
+
+設計時点の案は上記の通り。実装(`api/gift_store.py`、`api/data/gift_sessions.json`)では
+1購入=1ギフトページに単純化し、以下のレコード構造にしている:
 ```
-gift_sessions
-  session_id, created_at
-  customer_context (occasion, gift_reason, birth_month, budget...)
-  style_profile (source, metal_color, style...)
-  proposed_products [product_id, reason_type(birthstone/style_match/...)]
-  purchased_product_id
-  outcome:
-    recipient_reaction (emoji_type, message, reacted_at)
-    implicit (qr_scanned_at, viewer_seconds, revisits, follow_up_purchase)
-    buyer_feedback (satisfied: bool, answered_at)
+gift_id, created_at
+product_id, product_name, product_image, product_price, glb_url
+reason_text, reason_type(birthstone/anniversary/style_match/other)
+buyer_message
+reactions: [{ reaction_type(love_it/happy/size_concern), message, reacted_at }]
 ```
 → 「どの提案根拠(誕生石/スタイル一致/記念年)が高リアクションに
-  つながったか」を集計するダッシュボードが作れる。Cloud Logging +
-  BigQuery(またはLooker Studio)で可視化し、記事に載せる。
+  つながったか」は、`create_gift_page` 呼び出し時と `/gift-reaction` 記録時の
+  構造化ログ(`api/logging_utils.py`、M7)を `gift_id` で突き合わせることで
+  Cloud Logging上で追える。ダッシュボード化(BigQuery/Looker Studio)は
+  ロードマップのまま。implicit・buyer_feedback は未実装(ロードマップ)。
 
 ### ハッカソンでのスコープ
 - 実装: ギフトストーリーページ + 絵文字リアクション(1のみ)

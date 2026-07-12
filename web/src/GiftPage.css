@@ -1,0 +1,161 @@
+.gift-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 24px 20px 48px;
+  text-align: left;
+}
+
+.gift-page-status {
+  align-items: center;
+  justify-content: center;
+  min-height: 100svh;
+  text-align: center;
+}
+
+.gift-page-header {
+  text-align: center;
+  padding: 12px 0 4px;
+}
+
+.gift-page-eyebrow {
+  margin: 0 0 6px;
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.gift-page-header h1 {
+  font-size: 26px;
+  margin: 0;
+}
+
+.gift-page-card {
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 18px;
+  background: var(--code-bg);
+}
+
+.gift-page-card h2 {
+  margin: 0 0 8px;
+}
+
+.gift-page-card p {
+  line-height: 160%;
+}
+
+.gift-page-message {
+  background: var(--accent-bg);
+  border-color: var(--accent-border);
+  font-style: italic;
+}
+
+.gift-page-viewer-card {
+  padding: 0;
+  overflow: hidden;
+}
+
+.gift-page-viewer {
+  width: 100%;
+  height: 280px;
+  display: block;
+  background: var(--code-bg);
+}
+
+.gift-page-product h2 {
+  font-size: 18px;
+}
+
+.gift-page-price {
+  color: var(--accent);
+  font-weight: 600;
+  font-size: 18px;
+}
+
+.gift-page-reaction-buttons {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.gift-page-reaction-button {
+  flex: 1 1 30%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 8px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+  cursor: pointer;
+  font-family: var(--sans);
+}
+
+.gift-page-reaction-button .emoji {
+  font-size: 28px;
+}
+
+.gift-page-reaction-button .label {
+  font-size: 12px;
+  color: var(--text);
+  text-align: center;
+}
+
+.gift-page-reaction-button.selected {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+}
+
+.gift-page-reaction-button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.gift-page-message-input {
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 12px;
+  min-height: 72px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-family: var(--sans);
+  font-size: 15px;
+  color: var(--text-h);
+  background: var(--bg);
+  resize: vertical;
+}
+
+.gift-page-submit {
+  margin-top: 12px;
+  width: 100%;
+  border: none;
+  border-radius: 999px;
+  padding: 12px 18px;
+  background: var(--accent);
+  color: white;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.gift-page-submit:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.gift-page-error {
+  margin-top: 8px;
+  color: #d33;
+  font-size: 13px;
+}
+
+.gift-page-thanks {
+  font-size: 16px;
+  text-align: center;
+  padding: 12px 0;
+}

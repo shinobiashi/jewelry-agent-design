@@ -8,6 +8,7 @@ from google.genai import errors as genai_errors
 from google.genai import types
 
 from config import settings
+from logging_utils import log_event
 from tools import TOOL_NAMES, TOOLS, call_tool
 
 SYSTEM_INSTRUCTION = (Path(__file__).resolve().parent / "prompts" / "system.md").read_text(encoding="utf-8")
@@ -250,7 +251,7 @@ def _dedupe_adjacent_segments(segments: list[str]) -> list[str]:
 # lookup_gift_symbolism, save_style_profile, search_products,
 # suggest_upsell) still needs a follow-up round to act on that result, so
 # the loop continues as before.
-_UI_SYNC_ONLY_TOOLS = {"offer_quick_replies", "present_products", "show_3d_model"}
+_UI_SYNC_ONLY_TOOLS = {"offer_quick_replies", "present_products", "show_3d_model", "create_gift_page"}
 
 
 def _is_ui_sync_only_round(called_tool_names: set[str]) -> bool:
@@ -326,6 +327,21 @@ def _extract_model_url(tool_events: list[dict]) -> str | None:
     return None
 
 
+def _extract_gift_page(tool_events: list[dict]) -> dict | None:
+    for event in reversed(tool_events):
+        if event["tool"] != "create_gift_page":
+            continue
+        result = event["result"]
+        if "error" in result:
+            return None
+        return {
+            "gift_id": result.get("gift_id"),
+            "gift_url": result.get("gift_url"),
+            "qr_code_data_uri": result.get("qr_code_data_uri"),
+        }
+    return None
+
+
 def run_turn(session_id: str, message: str, image_base64: str | None = None) -> dict:
     session = get_session(session_id)
     client = get_client()
@@ -381,6 +397,20 @@ def run_turn(session_id: str, message: str, image_base64: str | None = None) -> 
                 result = call_tool(fc.name, args)
                 latency_ms = int((time.monotonic() - started_at) * 1000)
 
+                log_event(
+                    {
+                        "message": "tool_call",
+                        "session_id": session_id,
+                        "tool": fc.name,
+                        "args": args,
+                        "latency_ms": latency_ms,
+                        "result_count": result.get("count") if isinstance(result, dict) else None,
+                        "gift_id": result.get("gift_id") if isinstance(result, dict) else None,
+                        "reason_type": result.get("reason_type") if isinstance(result, dict) else None,
+                        "error": result.get("error") if isinstance(result, dict) else None,
+                    }
+                )
+
                 if fc.name == "set_customer_context":
                     session.customer_context.update(result)
                 elif fc.name == "save_style_profile":
@@ -427,4 +457,5 @@ def run_turn(session_id: str, message: str, image_base64: str | None = None) -> 
         "quick_replies": quick_replies,
         "product_cards": _extract_product_cards(tool_events),
         "model_url": _extract_model_url(tool_events),
+        "gift_page": _extract_gift_page(tool_events),
     }

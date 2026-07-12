@@ -24,12 +24,19 @@ export interface ToolEvent {
   latency_ms: number
 }
 
+export interface GiftPageSummary {
+  gift_id: string
+  gift_url: string
+  qr_code_data_uri: string
+}
+
 export interface ChatResponse {
   reply: string
   tool_events: ToolEvent[]
   quick_replies: string[] | null
   product_cards: ProductCard[] | null
   model_url: string | null
+  gift_page: GiftPageSummary | null
 }
 
 export interface ChatMessage {
@@ -40,4 +47,26 @@ export interface ChatMessage {
   quickReplies?: string[] | null
   productCards?: ProductCard[] | null
   modelUrl?: string | null
+  giftPage?: GiftPageSummary | null
+}
+
+export type ReactionType = 'love_it' | 'happy' | 'size_concern'
+
+export interface GiftPageReaction {
+  reaction_type: ReactionType
+  message: string | null
+  reacted_at: number
+}
+
+export interface GiftPageRecord {
+  gift_id: string
+  product_id: number
+  product_name: string
+  product_image: string | null
+  product_price: string
+  glb_url: string | null
+  reason_text: string
+  reason_type: 'birthstone' | 'anniversary' | 'style_match' | 'other'
+  buyer_message: string
+  reactions: GiftPageReaction[]
 }

@@ -19,8 +19,9 @@ DevOps × AI Agent Hackathon (Findy × Google Cloud) 提出作品。
 - 会話フロー(7ステップ: ヒアリング → 意味付け → スタイル把握 →
   提案 → 3D表示 → アップセル → ギフトループ)
 - Function Declarations 6本(JSON、Gemini API形式)。実装では
-  UI連携用に offer_quick_replies / present_products の2本を追加し、
-  計8本(下記ディレクトリ構成参照)。追加分も設計docに1行追記済み
+  UI連携用に offer_quick_replies / present_products、購入確定時の
+  ギフトページ生成用に create_gift_page の3本を追加し、計9本
+  (下記ディレクトリ構成参照)。追加分も設計docに1行追記済み
 - システムプロンプト全文
 - ギフトループ(受取人QR→リアクション回収)の設計とデータモデル
 
@@ -38,7 +39,7 @@ DevOps × AI Agent Hackathon (Findy × Google Cloud) 提出作品。
 |            | gltf-transformで圧縮済みを使用 |
 | デプロイ | Cloud Run(API) + Cloud Run or Firebase Hosting(フロント) |
 | CI/CD | GitHub Actions(lint → test → deploy) |
-| ログ | Cloud Logging(function callトレースを構造化JSONで出力、M7で対応予定) |
+| ログ | Cloud Logging(function call・ギフトリアクションを構造化JSONでstdout出力) |
 
 ## ディレクトリ構成
 
@@ -47,12 +48,16 @@ DevOps × AI Agent Hackathon (Findy × Google Cloud) 提出作品。
 ├── CLAUDE.md
 ├── docs/plan/jewelry-agent-design.md   # 設計の正
 ├── api/                                # FastAPI
-│   ├── main.py                         # エントリポイント
+│   ├── main.py                         # エントリポイント(/chat, /gift-page/{id},
+│   │                                   #  /gift-reaction)
 │   ├── agent.py                        # Geminiエージェントループ
 │   │                                   # (_sanitize_reply は複数の安全網を
 │   │                                   #  兼ねるため削除・簡略化しないこと)
 │   ├── config.py                       # 環境変数(pydantic-settings)
-│   ├── tools/                          # Function Calling実装(1ファイル1関数、計8本)
+│   ├── gift_store.py                   # ギフトページの永続化(インメモリ+JSON、
+│   │                                   #  gift_store.configure() でテスト時に差し替え可)
+│   ├── logging_utils.py                # 構造化ログ(log_event、stdout JSON、M7)
+│   ├── tools/                          # Function Calling実装(1ファイル1関数、計9本)
 │   │   ├── set_customer_context.py
 │   │   ├── lookup_gift_symbolism.py
 │   │   ├── save_style_profile.py
@@ -60,10 +65,12 @@ DevOps × AI Agent Hackathon (Findy × Google Cloud) 提出作品。
 │   │   ├── present_products.py         # 設計docにない追加ツール(UI連携用)
 │   │   ├── show_3d_model.py
 │   │   ├── suggest_upsell.py
-│   │   └── offer_quick_replies.py      # 設計docにない追加ツール(UI連携用)
+│   │   ├── offer_quick_replies.py      # 設計docにない追加ツール(UI連携用)
+│   │   └── create_gift_page.py         # 設計docにない追加ツール(ギフトページ生成)
 │   ├── data/
 │   │   ├── products.json               # ダミーカタログ(10点)
-│   │   └── gift_symbolism.json         # 誕生石・記念年マスタ
+│   │   ├── gift_symbolism.json         # 誕生石・記念年マスタ
+│   │   └── gift_sessions.json          # ギフトページ永続化(実行時生成、gitignore対象)
 │   ├── prompts/system.md               # システムプロンプト(設計docから転記)
 │   └── tests/                          # ツール単体テスト + 統合テスト
 │                                        # (統合テストは RUN_INTEGRATION=1
@@ -72,12 +79,13 @@ DevOps × AI Agent Hackathon (Findy × Google Cloud) 提出作品。
 ├── web/                                # React チャットUI(現状は App.tsx に集約、
 │   └── src/                            # components/ 分割は未実施)
 │       ├── App.tsx
+│       ├── GiftPage.tsx                # /gift/:id 開封体験ページ(main.tsxで
+│       │                               #  パス判定してルーティング、react-router未使用)
 │       ├── api.ts
 │       └── types.ts
 │   └── public/
 │       ├── images/products/            # 商品サムネイル画像
 │       └── models/                     # GLB一式
-├── gift-page/                          # ギフトストーリーページ(静的生成、M6で対応予定)
 └── .github/workflows/
 ```
 
@@ -110,6 +118,8 @@ cd web && npm run build
 ```
 GEMINI_API_KEY=        # ローカルは .env、Cloud RunはSecret Manager
 GCP_PROJECT_ID=
+FRONTEND_BASE_URL=     # create_gift_page が発行する gift_url のベース。
+                        # 本番はCI/CDでフロントのCloud Run URLを注入
 ```
 
 `.env` は絶対にコミットしない。
@@ -121,11 +131,11 @@ GCP_PROJECT_ID=
 - [x] M2: FastAPI + Geminiエージェントループ + ツール群(テキストのみで会話成立)
 - [x] M3: 写真アップロード → save_style_profile(Vision)
 - [x] M4: Reactチャット + クイックリプライ + ProductCard + 3Dビューア
-- [ ] M5: Cloud Runデプロイ + GitHub Actions CI/CD
+- [x] M5: Cloud Runデプロイ + GitHub Actions CI/CD
 
 ### Day 2 (7/12)
-- [ ] M6: ギフトストーリーページ(QR → 選定理由 + 3D + 絵文字リアクション)
-- [ ] M7: Cloud Logging構造化ログ(function callトレース)
+- [x] M6: ギフトストーリーページ(QR → 選定理由 + 3D + 絵文字リアクション)
+- [x] M7: Cloud Logging構造化ログ(function call・ギフトリアクションのトレース)
 - [ ] M8: デモシナリオ通し確認(下記) + 微調整
 - [ ] M9: ProtoPedia記事 + デモ動画(3分) + **昼までに一次提出**(再提出可)
 - [ ] M10: 記事磨き込み → 最終提出 23:59まで

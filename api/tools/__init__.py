@@ -2,6 +2,9 @@ from google.genai import types
 from pydantic import BaseModel, ValidationError
 
 from . import (
+    create_gift_page as _create_gift_page,
+)
+from . import (
     lookup_gift_symbolism as _lookup_gift_symbolism,
 )
 from . import (
@@ -35,6 +38,7 @@ _MODULES = [
     _show_3d_model,
     _suggest_upsell,
     _offer_quick_replies,
+    _create_gift_page,
 ]
 
 _HANDLERS = {
@@ -69,6 +73,10 @@ _HANDLERS = {
     _offer_quick_replies.NAME: (
         _offer_quick_replies.OfferQuickRepliesInput,
         _offer_quick_replies.offer_quick_replies,
+    ),
+    _create_gift_page.NAME: (
+        _create_gift_page.CreateGiftPageInput,
+        _create_gift_page.create_gift_page,
     ),
 }
 

@@ -14,5 +14,8 @@ __pycache__/
 node_modules/
 dist/
 
+# Runtime data (generated at request time, not master data)
+api/data/gift_sessions.json
+
 # OS
 .DS_Store

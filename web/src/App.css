@@ -247,6 +247,45 @@
   font-weight: 600;
 }
 
+.gift-page-share-card {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  border: 1px solid var(--accent-border);
+  background: var(--accent-bg);
+  border-radius: 12px;
+  padding: 12px;
+  max-width: 80%;
+}
+
+.gift-page-share-qr {
+  width: 72px;
+  height: 72px;
+  border-radius: 8px;
+  background: white;
+  flex-shrink: 0;
+}
+
+.gift-page-share-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.gift-page-share-title {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-h);
+  font-weight: 600;
+}
+
+.gift-page-share-link {
+  font-size: 13px;
+  color: var(--accent);
+  word-break: break-all;
+}
+
 .model-viewer {
   width: 100%;
   max-width: 320px;

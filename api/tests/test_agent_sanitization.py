@@ -1,6 +1,6 @@
 import pytest
 
-from agent import _filter_reply_segments, _sanitize_reply
+from agent import _filter_reply_segments, _sanitize_reply, _truncate_at_role_label
 from tools import TOOL_NAMES
 
 
@@ -161,3 +161,62 @@ class TestFilterReplySegments:
 
     def test_empty_and_no_segments_are_unaffected(self):
         assert _filter_reply_segments([]) == []
+
+
+class TestTruncateAtRoleLabel:
+    def test_truncates_at_a_bare_role_label_line(self):
+        text = "こちらが本命のご提案です。\n\nuser\nシンプルな一粒ダイヤが良いですね。それにします。"
+
+        cleaned = _truncate_at_role_label(text)
+
+        assert cleaned == "こちらが本命のご提案です。\n\n"
+        assert "シンプルな一粒ダイヤ" not in cleaned
+
+    def test_truncates_at_a_bare_role_label_line_with_trailing_colon(self):
+        text = "こちらが本命のご提案です。\n\nuser:\nシンプルな一粒ダイヤが良いですね。"
+
+        cleaned = _truncate_at_role_label(text)
+
+        assert cleaned == "こちらが本命のご提案です。\n\n"
+
+    def test_truncates_at_label_colon_dialogue_on_the_same_line(self):
+        text = "こちらが本命のご提案です。\n\nuser: シンプルな一粒ダイヤが良いですね。それにします。"
+
+        cleaned = _truncate_at_role_label(text)
+
+        assert cleaned == "こちらが本命のご提案です。\n\n"
+
+    @pytest.mark.parametrize("label", ["user", "assistant", "model", "ユーザー", "お客様", "店員"])
+    def test_truncates_for_every_declared_role_label(self, label):
+        text = f"本文です。\n\n{label}: 続きの発言"
+
+        cleaned = _truncate_at_role_label(text)
+
+        assert cleaned == "本文です。\n\n"
+
+    def test_is_case_insensitive_for_latin_labels(self):
+        text = "本文です。\n\nUSER: シンプルな一粒ダイヤが良いですね。"
+
+        cleaned = _truncate_at_role_label(text)
+
+        assert cleaned == "本文です。\n\n"
+
+    def test_does_not_touch_ordinary_prose_mentioning_customer_mid_sentence(self):
+        # "お客様" with no colon and more text on the line is normal
+        # customer-facing prose, not a role-label line - must survive.
+        text = "お客様のご希望に合わせて、ぴったりのお品をご提案いたします。"
+
+        assert _truncate_at_role_label(text) == text
+
+    def test_does_not_touch_text_with_no_role_label_at_all(self):
+        text = "本命のご提案はこちらのペンダントです。価格は28,000円です。"
+
+        assert _truncate_at_role_label(text) == text
+
+    def test_sanitize_reply_applies_role_label_truncation(self):
+        text = "本命のご提案はこちらです。\n\nassistant\n次にお客様は「いいですね」と答える。"
+
+        cleaned = _sanitize_reply(text)
+
+        assert cleaned == "本命のご提案はこちらです。"
+        assert "次にお客様は" not in cleaned

@@ -99,8 +99,35 @@ def _strip_stage_direction_narration(text: str) -> str:
     return cleaned
 
 
+# Safety net: the model can drift into predicting the rest of the
+# conversation - writing a fictitious customer reply after its own turn,
+# introduced with a chat-transcript-style role label ("user", "ユーザー",
+# "お客様", ...). Once such a label line appears, everything from it onward
+# is fabricated dialogue, not something to show the customer - cut the
+# reply off right before it. Scoped tightly to (a) a line that is *only*
+# the label (optionally with a trailing colon) or (b) a line starting with
+# the label, a colon, and dialogue, so ordinary prose that merely mentions
+# "お客様" mid-sentence (with no colon, and more text around it) is left
+# untouched.
+_ROLE_LABELS = ["user", "assistant", "model", "ユーザー", "お客様", "店員"]
+_ROLE_LABEL_GROUP = "|".join(re.escape(label) for label in _ROLE_LABELS)
+_ROLE_LABEL_LINE_PATTERN = re.compile(
+    rf"^[ \t]*(?:{_ROLE_LABEL_GROUP})[ \t]*[:：]?[ \t]*$"
+    rf"|^[ \t]*(?:{_ROLE_LABEL_GROUP})[ \t]*[:：][ \t]*\S.*$",
+    re.IGNORECASE | re.MULTILINE,
+)
+
+
+def _truncate_at_role_label(text: str) -> str:
+    match = _ROLE_LABEL_LINE_PATTERN.search(text)
+    if match is None:
+        return text
+    return text[: match.start()]
+
+
 def _sanitize_reply(text: str) -> str:
-    cleaned = _strip_leaked_tool_call_syntax(text)
+    cleaned = _truncate_at_role_label(text)
+    cleaned = _strip_leaked_tool_call_syntax(cleaned)
     cleaned = _strip_stage_direction_narration(cleaned)
     cleaned = re.sub(r"[ \t]+\n", "\n", cleaned)
     cleaned = re.sub(r"\n{3,}", "\n\n", cleaned)
@@ -230,6 +257,12 @@ def run_turn(session_id: str, message: str, image_base64: str | None = None) -> 
                 config=types.GenerateContentConfig(
                     system_instruction=SYSTEM_INSTRUCTION,
                     tools=TOOLS,
+                    # Belt-and-suspenders against the model drifting into
+                    # writing the customer's next turn for them: stop
+                    # generation outright if it starts one. _sanitize_reply
+                    # still catches labels this doesn't (e.g. "user:" with
+                    # no leading newline, or other role labels).
+                    stop_sequences=["\nuser\n", "\nuser:"],
                 ),
             )
             candidate = response.candidates[0]

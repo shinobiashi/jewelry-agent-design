@@ -76,6 +76,16 @@ def _assert_no_leaked_tool_call_syntax(turns: list[dict]) -> None:
         assert match is None, f"reply leaks raw tool-call syntax {match.group()!r}: {turn['reply']!r}"
 
 
+def _assert_no_role_label_lines(turns: list[dict]) -> None:
+    # Regression: the model can drift into predicting the customer's next
+    # turn, prefixed with a chat-transcript-style role label ("user",
+    # "お客様", ...). agent.py truncates the reply at the first such label
+    # line, so none should ever survive into a turn's reply text.
+    for turn in turns:
+        match = agent._ROLE_LABEL_LINE_PATTERN.search(turn["reply"])
+        assert match is None, f"reply contains a role-label line {match.group()!r}: {turn['reply']!r}"
+
+
 def test_photo_hearing_scenario_never_reports_zero_search_results():
     """Pins the bug: after a style-photo turn, search_products used to return
     0 results (metal_color like "ゴールド"/"gold" didn't match the internal
@@ -154,6 +164,7 @@ def test_photo_hearing_scenario_never_reports_zero_search_results():
             )
 
     _assert_no_leaked_tool_call_syntax(turns)
+    _assert_no_role_label_lines(turns)
 
     agent._SESSIONS.pop(session_id, None)
 
@@ -173,6 +184,7 @@ def test_no_photo_hearing_scenario_never_leaks_tool_call_syntax():
     turns.append(agent.run_turn(session_id, "ゴールド系が好きだと思います。存在感のあるものが好みです"))
 
     _assert_no_leaked_tool_call_syntax(turns)
+    _assert_no_role_label_lines(turns)
 
     agent._SESSIONS.pop(session_id, None)
 
@@ -199,6 +211,8 @@ def test_photo_with_person_never_comments_on_the_person():
     match = _PERSON_REFERENCE_PATTERN.search(turn["reply"])
     assert match is None, f"reply comments on the person in the photo (matched {match.group()!r} if any): {turn['reply']!r}"
 
+    _assert_no_role_label_lines([turn])
+
     agent._SESSIONS.pop(session_id, None)
 
 
@@ -220,8 +234,10 @@ def test_wedding_anniversary_scenario_never_echoes_short_answers_at_start_of_rep
         "ゴールド系が好きです",
     ]
 
+    turns = []
     for message in messages:
         turn = agent.run_turn(session_id, message)
+        turns.append(turn)
         opening = _first_paragraph(turn["reply"])
 
         assert opening != message.strip(), f"reply opens with a bare echo of the customer's message {message!r}: {turn['reply']!r}"
@@ -235,5 +251,7 @@ def test_wedding_anniversary_scenario_never_echoes_short_answers_at_start_of_rep
                 f"reply opens with a short, unpunctuated fragment that reads like an "
                 f"echoed label rather than real prose: {opening!r} (full reply: {turn['reply']!r})"
             )
+
+    _assert_no_role_label_lines(turns)
 
     agent._SESSIONS.pop(session_id, None)

@@ -1,6 +1,6 @@
 import pytest
 
-from agent import _sanitize_reply
+from agent import _filter_reply_segments, _sanitize_reply
 from tools import TOOL_NAMES
 
 
@@ -111,3 +111,53 @@ def test_does_not_strip_legitimate_parenthetical_footnotes():
     text = "誕生石ペンダント ルビー（7月） - ¥28,000（税込）\n\n※送料は全国一律無料です。"
 
     assert _sanitize_reply(text) == text
+
+
+class TestFilterReplySegments:
+    def test_drops_a_short_echoed_label_before_the_real_reply(self):
+        # regression: a set_customer_context round can carry a throwaway
+        # segment that just echoes the customer's answer as a label.
+        segments = [
+            "10周年",
+            "結婚10周年、誠におめでとうございます。10周年は錫婚式にあたり、近年ではスイートテンダイヤモンドを贈る習慣もございます。",
+        ]
+
+        assert _filter_reply_segments(segments) == [segments[1]]
+
+    def test_drops_an_echoed_quick_reply_option_label(self):
+        segments = [
+            "会話で好みを伝える",
+            "承知いたしました。それでは、いくつか質問をさせてくださいね。",
+        ]
+
+        assert _filter_reply_segments(segments) == [segments[1]]
+
+    def test_keeps_a_single_short_segment_unconditionally(self):
+        # only one segment was ever produced this turn - it IS the reply,
+        # not an echo leaking in front of something else.
+        segments = ["承知いたしました"]
+
+        assert _filter_reply_segments(segments) == segments
+
+    def test_keeps_a_substantial_earlier_segment_together_with_the_final_one(self):
+        segments = [
+            "承知いたしました。少々お待ちくださいませ。",
+            "お待たせいたしました。ご予算内でおすすめのお品を2点ご紹介いたします。",
+        ]
+
+        assert _filter_reply_segments(segments) == segments
+
+    def test_keeps_an_earlier_segment_thats_long_even_without_sentence_punctuation(self):
+        long_segment = "ゴールド系で華奢なデザインをお好みとのことで承知いたしました引き続きよろしくお願いいたします"
+        assert len(long_segment) >= 30
+        segments = [long_segment, "こちらが本文です。"]
+
+        assert _filter_reply_segments(segments) == segments
+
+    def test_drops_multiple_short_echoes_among_several_segments(self):
+        segments = ["10周年", "ゴールド系", "本命の提案文です。"]
+
+        assert _filter_reply_segments(segments) == ["本命の提案文です。"]
+
+    def test_empty_and_no_segments_are_unaffected(self):
+        assert _filter_reply_segments([]) == []

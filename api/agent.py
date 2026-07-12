@@ -107,6 +107,35 @@ def _sanitize_reply(text: str) -> str:
     return cleaned.strip()
 
 
+# Safety net: a round that only calls a record/lookup tool (e.g.
+# set_customer_context) can also carry a short throwaway text segment where
+# the model echoes back the customer's answer as a label ("10周年", "会話で
+# 好みを伝える") instead of writing nothing. Concatenating every segment
+# verbatim then leaks that echo in front of the real reply. A genuine reply
+# segment either ends in sentence-final punctuation or is long enough to be
+# actual prose; a bare echoed label is neither.
+_SENTENCE_END_CHARS = "。？！"
+_MIN_SUBSTANTIAL_SEGMENT_LENGTH = 30
+
+
+def _is_substantial_segment(segment: str) -> bool:
+    stripped = segment.strip()
+    if any(char in stripped for char in _SENTENCE_END_CHARS):
+        return True
+    return len(stripped) >= _MIN_SUBSTANTIAL_SEGMENT_LENGTH
+
+
+def _filter_reply_segments(segments: list[str]) -> list[str]:
+    if len(segments) <= 1:
+        # A single short segment is a legitimate short reply on its own
+        # (e.g. a plain "はい、承知いたしました。"), not an echoed label
+        # leaking in front of something else - never drop it.
+        return segments
+
+    *earlier, last = segments
+    return [*(s for s in earlier if _is_substantial_segment(s)), last]
+
+
 class SessionState:
     def __init__(self) -> None:
         self.history: list[types.Content] = []
@@ -256,7 +285,7 @@ def run_turn(session_id: str, message: str, image_base64: str | None = None) -> 
         del session.history[history_checkpoint:]
         raise
 
-    reply_text = _sanitize_reply("\n\n".join(reply_segments))
+    reply_text = _sanitize_reply("\n\n".join(_filter_reply_segments(reply_segments)))
 
     return {
         "reply": reply_text,

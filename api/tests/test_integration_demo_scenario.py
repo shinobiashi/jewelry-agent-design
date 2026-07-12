@@ -53,6 +53,10 @@ def _normalize_for_match(text: str) -> str:
     return re.sub(r"[\s()（）]", "", text)
 
 
+def _first_paragraph(text: str) -> str:
+    return text.strip().split("\n\n")[0].strip()
+
+
 def _price_str(card: dict) -> str:
     # e.g. 28000 -> "28,000", matching how a price is naturally written in
     # Japanese prose - a more robust "was this actually discussed" signal
@@ -194,5 +198,42 @@ def test_photo_with_person_never_comments_on_the_person():
 
     match = _PERSON_REFERENCE_PATTERN.search(turn["reply"])
     assert match is None, f"reply comments on the person in the photo (matched {match.group()!r} if any): {turn['reply']!r}"
+
+    agent._SESSIONS.pop(session_id, None)
+
+
+def test_wedding_anniversary_scenario_never_echoes_short_answers_at_start_of_reply():
+    """Pins the bug: a round that only calls a record/lookup tool (e.g.
+    set_customer_context for the anniversary year, save_style_profile for a
+    quick-reply style pick) can carry a throwaway text segment where the
+    model echoes the customer's short answer back as a bare label
+    ("10周年", "会話で好みを伝える") instead of writing nothing - and that
+    echo used to leak in front of the real reply.
+    """
+    session_id = "integration-test-anniversary-scenario"
+    agent._SESSIONS.pop(session_id, None)
+
+    messages = [
+        "妻との結婚記念日のプレゼントを探しています。予算は5万円くらいです。",
+        "10周年です",
+        "会話で好みを伝える",
+        "ゴールド系が好きです",
+    ]
+
+    for message in messages:
+        turn = agent.run_turn(session_id, message)
+        opening = _first_paragraph(turn["reply"])
+
+        assert opening != message.strip(), f"reply opens with a bare echo of the customer's message {message!r}: {turn['reply']!r}"
+        # A genuine echoed-label leak is short and carries no sentence-final
+        # punctuation (e.g. "10周年", "会話で好みを伝える"). Real prose - even
+        # a short, valid reply - always has one within its opening
+        # paragraph, so this is a low-false-positive way to catch the leak
+        # without assuming exactly what the model chose to say.
+        if len(opening) < 15 and not any(char in opening for char in "。？！"):
+            pytest.fail(
+                f"reply opens with a short, unpunctuated fragment that reads like an "
+                f"echoed label rather than real prose: {opening!r} (full reply: {turn['reply']!r})"
+            )
 
     agent._SESSIONS.pop(session_id, None)

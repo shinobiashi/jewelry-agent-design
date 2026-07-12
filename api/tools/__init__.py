@@ -1,5 +1,5 @@
 from google.genai import types
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from . import (
     lookup_gift_symbolism as _lookup_gift_symbolism,
@@ -91,5 +91,14 @@ def call_tool(name: str, args: dict) -> dict:
         return {"error": f"unknown tool: {name}"}
 
     input_model, handler = _HANDLERS[name]
-    payload: BaseModel = input_model.model_validate(args)
+    try:
+        payload: BaseModel = input_model.model_validate(args)
+    except ValidationError as exc:
+        # The model can send arguments that don't satisfy the declared
+        # JSON schema (e.g. more items than maxItems) despite the schema
+        # being part of the function declaration it was given. Surface
+        # this as a normal function-response error rather than letting an
+        # unhandled ValidationError crash the whole turn - the model can
+        # see the error and retry with corrected arguments.
+        return {"error": f"invalid arguments for {name}: {exc}"}
     return handler(payload)
